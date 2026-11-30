@@ -1,0 +1,96 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, color-mix(in srgb, var(--mat-sys-primary) 22%, transparent), transparent),
+    var(--mat-sys-surface);
+}
+
+.login {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(48px, 12vh, 120px) 24px 48px;
+  display: grid;
+  gap: 56px;
+}
+
+.hero {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.brand {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+
+  mat-icon { font-size: 40px; width: 40px; height: 40px; }
+}
+
+h1 {
+  margin: 0;
+  font: var(--mat-sys-display-medium);
+  letter-spacing: -0.02em;
+
+  span { color: var(--mat-sys-primary); }
+}
+
+.lead {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.connect {
+  margin-top: 8px;
+  height: 52px;
+  padding: 0 28px;
+  font: var(--mat-sys-title-medium);
+}
+
+.hint {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  max-width: 46ch;
+}
+
+.error {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+
+  li {
+    display: flex;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 16px;
+    background: var(--mat-sys-surface-container);
+    border: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  mat-icon { color: var(--mat-sys-primary); flex: none; }
+  h2 { margin: 0 0 4px; font: var(--mat-sys-title-small); }
+  p { margin: 0; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
+}

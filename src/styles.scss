@@ -1,0 +1,94 @@
+@use '@angular/material' as mat;
+
+// Material 3 theme driven by `color-scheme`: dark by default (RNF03), light via `.vs-light`.
+html {
+  color-scheme: dark;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$red-palette,
+        tertiary: mat.$orange-palette,
+        theme-type: color-scheme,
+      ),
+      typography: (
+        plain-family: ('Inter', 'Roboto', system-ui, sans-serif),
+        brand-family: ('Inter', 'Roboto', system-ui, sans-serif),
+      ),
+      density: 0,
+    )
+  );
+
+  --vs-success: light-dark(#1b7f3b, #6fdc8c);
+  --vs-warning: light-dark(#9a6200, #ffb951);
+
+  &.vs-light {
+    color-scheme: light;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+// Snackbar tones (NotificationService)
+.vs-snack--success {
+  @include mat.snack-bar-overrides((container-color: #1f4d2c, supporting-text-color: #e7ffe9, button-color: #9ff0b3));
+}
+
+.vs-snack--error {
+  @include mat.snack-bar-overrides(
+    (container-color: var(--mat-sys-error-container), supporting-text-color: var(--mat-sys-on-error-container), button-color: var(--mat-sys-on-error-container))
+  );
+}
+
+.vs-danger.mat-mdc-unelevated-button:not(:disabled) {
+  @include mat.button-overrides((filled-container-color: var(--mat-sys-error), filled-label-text-color: var(--mat-sys-on-error)));
+}
+
+.vs-spin {
+  animation: vs-spin 1s linear infinite;
+}
+
+@keyframes vs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

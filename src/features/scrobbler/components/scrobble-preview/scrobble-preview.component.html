@@ -1,0 +1,40 @@
+@if (items().length === 0) {
+  <vs-empty-state
+    icon="queue_music"
+    title="A prévia está vazia"
+    description="Preencha a faixa, escolha a quantidade e clique em “Adicionar Scrobbles” para ver os horários aqui."
+  />
+} @else {
+  <cdk-virtual-scroll-viewport [itemSize]="rowHeight" [style.height.px]="viewportHeight()" class="viewport">
+    <ol class="list" aria-label="Scrobbles na prévia">
+      <li *cdkVirtualFor="let item of items(); let i = index; trackBy: trackById" class="row" [attr.data-status]="item.status">
+        <span class="index" aria-hidden="true">{{ i + 1 }}</span>
+        <div class="when">
+          <span class="date">{{ item.timestamp * 1000 | date: 'dd/MM/yyyy' }}</span>
+          <span class="time">{{ item.timestamp * 1000 | date: 'HH:mm' }}</span>
+        </div>
+        <div class="what">
+          <span class="track">{{ item.track }}</span>
+          <span class="meta">
+            {{ item.artist }}@if (item.album) { · {{ item.album }} } · {{ item.durationSeconds | duration }}
+          </span>
+          @if (item.message) {
+            <span class="message" [class.error]="item.status === 'failed' || item.status === 'ignored'">{{ item.message }}</span>
+          }
+        </div>
+        <vs-status-badge [status]="item.status" />
+        <button
+          mat-icon-button
+          type="button"
+          class="remove"
+          [disabled]="!canRemove(item)"
+          (click)="remove.emit(item.id)"
+          [attr.aria-label]="'Remover scrobble ' + (i + 1) + ': ' + item.track"
+          matTooltip="Remover da prévia"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </li>
+    </ol>
+  </cdk-virtual-scroll-viewport>
+}

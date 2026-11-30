@@ -1,0 +1,90 @@
+:host { display: block; }
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  h1 { margin: 0; font: var(--mat-sys-headline-medium); }
+  .subtitle { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); }
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0 0 24px;
+
+  div { padding: 16px; border-radius: 16px; background: var(--mat-sys-surface-container); }
+  dt { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+  dd { margin: 4px 0 0; font: var(--mat-sys-headline-small); }
+}
+
+.ok { color: var(--vs-success); }
+.warn { color: var(--vs-warning); }
+.bad { color: var(--mat-sys-error); }
+
+.entries {
+  display: grid;
+  gap: 8px;
+
+  mat-expansion-panel { border-radius: 16px !important; border: 1px solid var(--mat-sys-outline-variant); }
+}
+
+mat-panel-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+
+  .when { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+  .tracks { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+}
+
+mat-panel-description {
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  font: var(--mat-sys-label-large);
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 360px;
+  overflow: auto;
+
+  li {
+    display: grid;
+    grid-template-columns: 96px 1fr auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .time { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg { grid-column: 2; grid-row: 2; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+  vs-status-badge { grid-column: 3; grid-row: 1; }
+}
+
+.halt, .truncated {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.entry-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+
+@media (max-width: 600px) {
+  mat-panel-description { display: none; }
+  .items li { grid-template-columns: 1fr auto; .time { grid-column: 1 / -1; } .msg { grid-column: 1; } vs-status-badge { grid-row: 2; grid-column: 2; } }
+}

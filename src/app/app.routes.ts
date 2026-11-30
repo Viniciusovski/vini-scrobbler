@@ -1,0 +1,31 @@
+import type { Routes } from '@angular/router';
+import { anonymousGuard, authGuard } from '@features/auth/guards/auth.guards';
+
+/** Every page is lazy-loaded; the shell is only built for authenticated users. */
+export const routes: Routes = [
+  {
+    path: 'login',
+    canActivate: [anonymousGuard],
+    title: 'Entrar · vini_scrobbler',
+    loadComponent: () => import('@features/auth/pages/login/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('@layout/shell/shell.component').then((m) => m.ShellComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'scrobble' },
+      {
+        path: 'scrobble',
+        title: 'Scrobbler · vini_scrobbler',
+        loadComponent: () => import('@features/scrobbler/pages/scrobbler.page').then((m) => m.ScrobblerPage),
+      },
+      {
+        path: 'history',
+        title: 'Histórico · vini_scrobbler',
+        loadComponent: () => import('@features/history/pages/history.page').then((m) => m.HistoryPage),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

@@ -1,0 +1,67 @@
+<header class="page-header">
+  <h1>Novo scrobble</h1>
+  <p class="subtitle">Defina a faixa, o horário e quantas vezes ela foi ouvida. Revise a prévia e envie ao Last.fm.</p>
+</header>
+
+<div class="layout">
+  <section class="card" aria-label="Criar scrobbles">
+    <vs-scrobble-form [disabled]="facade.isSubmitting()" (queued)="onQueued($event)" />
+
+    @if (facade.lastIssues().length) {
+      <ul class="issues">
+        @for (issue of facade.lastIssues(); track issue.code) {
+          <li [class.error]="issue.severity === 'error'" [attr.role]="issue.severity === 'error' ? 'alert' : 'status'">
+            <mat-icon aria-hidden="true">{{ issue.severity === 'error' ? 'error' : 'warning' }}</mat-icon>
+            <span>{{ issue.message }}</span>
+          </li>
+        }
+        <li class="dismiss">
+          <button mat-button type="button" (click)="facade.dismissIssues()">Dispensar</button>
+        </li>
+      </ul>
+    }
+  </section>
+
+  <section class="card preview" aria-labelledby="preview-title">
+    @let counts = facade.counts();
+    <div class="preview-head">
+      <div>
+        <h2 id="preview-title">Prévia</h2>
+        <p class="muted">{{ counts.total | number }} scrobble(s) na fila</p>
+      </div>
+      <div class="tools">
+        @if (facade.hasCompleted()) {
+          <button mat-button type="button" (click)="facade.clearCompleted()" [disabled]="facade.isSubmitting()" matTooltip="Remove os itens já enviados ou ignorados">
+            <mat-icon>done_all</mat-icon> Limpar enviados
+          </button>
+        }
+        @if (counts.total > 0) {
+          <button mat-icon-button type="button" (click)="clearAll()" [disabled]="facade.isSubmitting()" aria-label="Limpar prévia" matTooltip="Limpar prévia">
+            <mat-icon>delete_sweep</mat-icon>
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (facade.phase() !== 'idle') {
+      <vs-submission-progress [progress]="facade.progress()" [phase]="facade.phase()" [haltReason]="facade.haltReason()" (cancel)="facade.cancel()" />
+    }
+
+    <vs-scrobble-preview [items]="facade.items()" [locked]="facade.isSubmitting()" (remove)="facade.remove($event)" />
+
+    @if (counts.total > 0) {
+      <div class="submit-bar">
+        <button mat-flat-button type="button" class="submit" (click)="submit()" [disabled]="!facade.canSubmit()">
+          <mat-icon>{{ facade.isSubmitting() ? 'hourglass_top' : 'send' }}</mat-icon>
+          @if (facade.isSubmitting()) {
+            Enviando…
+          } @else if (counts.failed > 0 && counts.pending === 0) {
+            Reenviar {{ counts.failed | number }} com falha
+          } @else {
+            Enviar {{ counts.sendable | number }} scrobble(s)
+          }
+        </button>
+      </div>
+    }
+  </section>
+</div>

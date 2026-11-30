@@ -1,0 +1,70 @@
+<header class="page-header">
+  <div>
+    <h1>Histórico</h1>
+    <p class="subtitle">Envios realizados neste navegador.</p>
+  </div>
+  @if (!history.isEmpty()) {
+    <button mat-stroked-button type="button" (click)="clearAll()">
+      <mat-icon>delete_sweep</mat-icon>
+      Limpar histórico
+    </button>
+  }
+</header>
+
+@if (history.isEmpty()) {
+  <vs-empty-state icon="history" title="Nenhum envio ainda" description="Quando você enviar scrobbles, um resumo de cada envio aparecerá aqui.">
+    <a mat-flat-button routerLink="/scrobble">Criar scrobbles</a>
+  </vs-empty-state>
+} @else {
+  @let totals = history.totals();
+  <dl class="totals" aria-label="Totais">
+    <div><dt>Envios</dt><dd>{{ totals.runs | number }}</dd></div>
+    <div><dt>Aceitos</dt><dd class="ok">{{ totals.accepted | number }}</dd></div>
+    <div><dt>Ignorados</dt><dd class="warn">{{ totals.ignored | number }}</dd></div>
+    <div><dt>Falhas</dt><dd class="bad">{{ totals.failed | number }}</dd></div>
+  </dl>
+
+  <mat-accordion multi displayMode="flat" class="entries">
+    @for (entry of history.entries(); track entry.id) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+            <span class="when">{{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+            <span class="tracks">{{ entry.tracks.slice(0, 2).join(', ') }}@if (entry.tracks.length > 2) { +{{ entry.tracks.length - 2 }} }</span>
+          </mat-panel-title>
+          <mat-panel-description>
+            <span class="ok">{{ entry.accepted }} ✓</span>
+            @if (entry.ignored) { <span class="warn">{{ entry.ignored }} ignorados</span> }
+            @if (entry.failed) { <span class="bad">{{ entry.failed }} falhas</span> }
+            @if (entry.notSent) { <span>{{ entry.notSent }} não enviados</span> }
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <ng-template matExpansionPanelContent>
+          @if (entry.haltReason) {
+            <p class="halt" role="note"><mat-icon aria-hidden="true">info</mat-icon>{{ entry.haltReason }}</p>
+          }
+          <ul class="items">
+            @for (item of entry.items; track $index) {
+              <li>
+                <span class="time">{{ item.timestamp * 1000 | date: 'dd/MM HH:mm' }}</span>
+                <span class="name">{{ item.artist }} — {{ item.track }}</span>
+                @if (item.message) { <span class="msg">{{ item.message }}</span> }
+                <vs-status-badge [status]="item.status" />
+              </li>
+            }
+          </ul>
+          @if (entry.itemsTruncated) {
+            <p class="truncated">Mostrando os primeiros {{ entry.items.length }} de {{ entry.total }} itens.</p>
+          }
+          <div class="entry-actions">
+            <button mat-button type="button" (click)="remove(entry.id, $event)">
+              <mat-icon>delete</mat-icon>
+              Remover registro
+            </button>
+          </div>
+        </ng-template>
+      </mat-expansion-panel>
+    }
+  </mat-accordion>
+}

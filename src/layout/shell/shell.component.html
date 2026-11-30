@@ -1,0 +1,64 @@
+<a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+
+<mat-toolbar class="toolbar">
+  <a routerLink="/scrobble" class="brand" aria-label="vini_scrobbler — início">
+    <span class="logo" aria-hidden="true"><mat-icon>graphic_eq</mat-icon></span>
+    <span class="name">vini<span>_scrobbler</span></span>
+  </a>
+
+  <nav class="nav" aria-label="Principal">
+    @for (item of nav; track item.path) {
+      <a mat-button [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <mat-icon>{{ item.icon }}</mat-icon>
+        <span class="label">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <span class="spacer"></span>
+
+  <button
+    mat-icon-button
+    type="button"
+    (click)="theme.toggle()"
+    [attr.aria-label]="theme.mode() === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'"
+    [matTooltip]="theme.mode() === 'dark' ? 'Tema claro' : 'Tema escuro'"
+  >
+    <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+  </button>
+
+  @if (auth.user(); as user) {
+    <button mat-button type="button" class="user" [matMenuTriggerFor]="userMenu" [attr.aria-label]="'Conta de ' + user.name">
+      @if (user.avatarUrl) {
+        <img class="avatar" [src]="user.avatarUrl" alt="" width="32" height="32" />
+      } @else {
+        <span class="avatar fallback" aria-hidden="true">{{ initial() }}</span>
+      }
+      <span class="label">{{ user.name }}</span>
+    </button>
+    <mat-menu #userMenu="matMenu" xPosition="before">
+      <div class="menu-header" role="presentation">
+        <strong>{{ auth.displayName() }}</strong>
+        @if (user.playCount !== null) {
+          <span>{{ user.playCount | number }} scrobbles</span>
+        }
+      </div>
+      @if (user.profileUrl) {
+        <a mat-menu-item [href]="user.profileUrl" target="_blank" rel="noopener noreferrer">
+          <mat-icon>open_in_new</mat-icon> Perfil no Last.fm
+        </a>
+      }
+      <button mat-menu-item type="button" (click)="logout()">
+        <mat-icon>logout</mat-icon> Sair
+      </button>
+    </mat-menu>
+  }
+</mat-toolbar>
+
+<main id="main-content" class="content" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="footer">
+  <span>vini_scrobbler · dados enviados diretamente à API do Last.fm</span>
+</footer>

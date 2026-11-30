@@ -1,0 +1,36 @@
+<main class="login" id="main-content">
+  <section class="hero" aria-labelledby="login-title">
+    <div class="brand" aria-hidden="true">
+      <mat-icon>graphic_eq</mat-icon>
+    </div>
+    <h1 id="login-title">vini<span>_scrobbler</span></h1>
+    <p class="lead">Scrobbles manuais em massa para a sua conta Last.fm.</p>
+
+    @if (errorMessage(); as message) {
+      <p class="error" role="alert">
+        <mat-icon aria-hidden="true">error</mat-icon>
+        {{ message }}
+      </p>
+    }
+
+    <button mat-flat-button class="connect" type="button" (click)="connect()" [disabled]="redirecting()">
+      <mat-icon>login</mat-icon>
+      {{ redirecting() ? 'Redirecionando…' : 'Conectar com Last.fm' }}
+    </button>
+    <p class="hint">
+      Você será levado ao last.fm para autorizar o acesso. Sua senha nunca passa por este aplicativo.
+    </p>
+  </section>
+
+  <ul class="features">
+    @for (feature of features; track feature.title) {
+      <li>
+        <mat-icon aria-hidden="true">{{ feature.icon }}</mat-icon>
+        <div>
+          <h2>{{ feature.title }}</h2>
+          <p>{{ feature.text }}</p>
+        </div>
+      </li>
+    }
+  </ul>
+</main>

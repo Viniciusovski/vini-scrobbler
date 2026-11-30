@@ -1,0 +1,124 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-labelledby="form-title">
+  <div class="heading">
+    <h2 id="form-title">Faixa</h2>
+    @if (metadata(); as info) {
+      <div class="found" aria-live="polite">
+        @if (info.imageUrl) {
+          <img [src]="info.imageUrl" alt="" width="40" height="40" loading="lazy" />
+        }
+        <span><mat-icon aria-hidden="true">verified</mat-icon> Encontrada no Last.fm</span>
+      </div>
+    } @else if (lookingUp()) {
+      <span class="found muted" aria-live="polite">Buscando no Last.fm…</span>
+    }
+  </div>
+
+  <div class="grid">
+    <mat-form-field appearance="outline" class="span-2">
+      <mat-label>Música</mat-label>
+      <input matInput formControlName="track" [matAutocomplete]="auto" autocomplete="off" required />
+      <mat-icon matIconPrefix aria-hidden="true">music_note</mat-icon>
+      <mat-autocomplete #auto="matAutocomplete">
+        @for (s of suggestions(); track s.artist + s.track) {
+          <mat-option [value]="s.track" (onSelectionChange)="onSuggestionPicked(s, $event)">
+            <span class="option-track">{{ s.track }}</span>
+            <span class="option-artist">{{ s.artist }}</span>
+          </mat-option>
+        }
+      </mat-autocomplete>
+      @if (errorFor('track'); as e) { <mat-error>{{ e }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Artista</mat-label>
+      <input matInput formControlName="artist" autocomplete="off" required />
+      <mat-icon matIconPrefix aria-hidden="true">person</mat-icon>
+      @if (errorFor('artist'); as e) { <mat-error>{{ e }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Álbum</mat-label>
+      <input matInput formControlName="album" autocomplete="off" />
+      <mat-icon matIconPrefix aria-hidden="true">album</mat-icon>
+      <mat-hint>Opcional</mat-hint>
+    </mat-form-field>
+  </div>
+
+  <h2 class="section">Quando e quantas vezes</h2>
+
+  <mat-button-toggle-group formControlName="mode" aria-label="Modo de distribuição dos horários" class="mode">
+    <mat-button-toggle value="forward">
+      <mat-icon aria-hidden="true">east</mat-icon> Começando em
+    </mat-button-toggle>
+    <mat-button-toggle value="backward">
+      <mat-icon aria-hidden="true">west</mat-icon> Terminando em
+    </mat-button-toggle>
+  </mat-button-toggle-group>
+
+  <div class="grid">
+    <mat-form-field appearance="outline">
+      <mat-label>Data</mat-label>
+      <input matInput [matDatepicker]="datePicker" formControlName="date" [max]="today" required />
+      <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+      <mat-datepicker #datePicker />
+      <mat-hint>dd/mm/aaaa</mat-hint>
+      @if (errorFor('date'); as e) { <mat-error>{{ e }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Hora</mat-label>
+      <input matInput [matTimepicker]="timePicker" formControlName="time" required />
+      <mat-timepicker-toggle matIconSuffix [for]="timePicker" />
+      <mat-timepicker #timePicker interval="15m" />
+      @if (errorFor('time'); as e) { <mat-error>{{ e }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Quantidade de scrobbles</mat-label>
+      <input matInput type="number" inputmode="numeric" formControlName="quantity" min="1" [max]="rules.maxQuantityPerTrack" required />
+      <mat-icon matIconPrefix aria-hidden="true">repeat</mat-icon>
+      <mat-hint>Máx. {{ rules.maxQuantityPerTrack }}</mat-hint>
+      @if (errorFor('quantity'); as e) { <mat-error>{{ e }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Duração da faixa</mat-label>
+      <input matInput formControlName="duration" (input)="onDurationInput()" inputmode="numeric" required />
+      <mat-icon matIconPrefix aria-hidden="true">timer</mat-icon>
+      <mat-hint>m:ss — preenchida pelo Last.fm</mat-hint>
+      @if (errorFor('duration'); as e) { <mat-error>{{ e }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Intervalo entre execuções (s)</mat-label>
+      <input matInput type="number" inputmode="numeric" formControlName="gapSeconds" min="0" max="3600" />
+      <mat-icon matIconPrefix aria-hidden="true">more_time</mat-icon>
+      @if (errorFor('gapSeconds'); as e) { <mat-error>{{ e }}</mat-error> }
+    </mat-form-field>
+
+    <div class="now">
+      <button mat-stroked-button type="button" (click)="setNow()" matTooltip="Usa a data/hora atual como fim das execuções">
+        <mat-icon>schedule</mat-icon> Acabei de ouvir
+      </button>
+    </div>
+  </div>
+
+  @if (windowSummary(); as w) {
+    <p class="summary" aria-live="polite">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>
+        <strong>{{ w.quantity }}</strong> scrobbles de
+        <strong>{{ w.start | date: 'dd/MM/yy HH:mm' }}</strong> a
+        <strong>{{ w.end | date: 'dd/MM/yy HH:mm' }}</strong>
+        ({{ w.span | duration }})
+      </span>
+    </p>
+  }
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="disabled()">
+      <mat-icon>playlist_add</mat-icon>
+      Adicionar Scrobbles
+    </button>
+  </div>
+</form>
