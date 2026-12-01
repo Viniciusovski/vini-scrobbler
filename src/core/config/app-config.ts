@@ -16,6 +16,27 @@ export interface ScrobbleRules {
   readonly dailyScrobbleLimit: number;
   /** Pause between consecutive batches to respect the API rate guidance. */
   readonly delayBetweenBatchesMs: number;
+  /** Extra attempts for a batch that failed with a temporary error (RN11), on top of HTTP retries. */
+  readonly batchRetries: number;
+  readonly batchRetryBaseDelayMs: number;
+  readonly batchRetryMaxDelayMs: number;
+}
+
+export interface SpotifyPlaylistRules {
+  /** Business rule RN03: playlist items considered per run (mirrors the BFF limit). */
+  readonly maxTracks: number;
+  /** Business rule RN06: how many times the selection can be repeated. */
+  readonly maxRepetitions: number;
+  /** `GET /me/playlists` page size (Spotify maximum: 50). */
+  readonly playlistPageSize: number;
+  /** In-memory cache of loaded playlists (contents rarely change within minutes). */
+  readonly playlistCacheTtlMs: number;
+  readonly maxCachedPlaylists: number;
+  /**
+   * Safety margin kept away from Last.fm's 14-day window, so a preview generated now is still
+   * valid when the last batch is sent minutes later (RN12).
+   */
+  readonly pastSafetyMarginMinutes: number;
 }
 
 export interface HttpRetryRules {
@@ -28,7 +49,12 @@ export interface AppConfig {
   readonly apiBaseUrl: string;
   readonly scrobble: ScrobbleRules;
   readonly http: HttpRetryRules;
-  readonly history: { readonly maxEntries: number };
+  readonly spotify: SpotifyPlaylistRules;
+  readonly history: {
+    readonly maxEntries: number;
+    /** Items stored per run (a playlist run can reach the daily limit, ~2800 items). */
+    readonly maxItemsPerEntry: number;
+  };
 }
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
@@ -41,9 +67,20 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
     maxPastDays: 14,
     dailyScrobbleLimit: 2800,
     delayBetweenBatchesMs: 400,
+    batchRetries: 2,
+    batchRetryBaseDelayMs: 3_000,
+    batchRetryMaxDelayMs: 30_000,
   },
   http: { maxRetries: 3, baseDelayMs: 800, maxDelayMs: 10_000 },
-  history: { maxEntries: 100 },
+  spotify: {
+    maxTracks: 100,
+    maxRepetitions: 50,
+    playlistPageSize: 50,
+    playlistCacheTtlMs: 5 * 60_000,
+    maxCachedPlaylists: 20,
+    pastSafetyMarginMinutes: 30,
+  },
+  history: { maxEntries: 100, maxItemsPerEntry: 3_000 },
 };
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {

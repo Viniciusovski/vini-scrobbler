@@ -10,11 +10,17 @@ export interface HistoryItem {
   readonly message: string | null;
 }
 
+/** Which feature produced the run. */
+export type HistorySource = 'manual' | 'spotify-playlist';
+
 /** One submission run ("Enviar") as recorded locally. */
 export interface HistoryEntry {
   readonly id: string;
   /** ISO-8601. */
   readonly createdAt: string;
+  readonly source: HistorySource;
+  /** Context of the run, e.g. "Minhas favoritas · 10 músicas × 5". */
+  readonly label: string | null;
   readonly total: number;
   readonly accepted: number;
   readonly ignored: number;
@@ -25,23 +31,28 @@ export interface HistoryEntry {
   /** Distinct "Artist — Track" labels, for the summary line. */
   readonly tracks: readonly string[];
   readonly items: readonly HistoryItem[];
-  /** True when `items` was truncated to protect localStorage quota. */
+  /** True when `items` was truncated to protect the storage quota. */
   readonly itemsTruncated: boolean;
 }
 
 export type NewHistoryEntry = Omit<HistoryEntry, 'id' | 'createdAt' | 'tracks' | 'itemsTruncated'>;
 
-export function isHistoryEntryArray(value: unknown): value is HistoryEntry[] {
+function isEntry(entry: Partial<HistoryEntry> | null): boolean {
   return (
-    Array.isArray(value) &&
-    value.every(
-      (entry: Partial<HistoryEntry> | null) =>
-        typeof entry === 'object' &&
-        entry !== null &&
-        typeof entry.id === 'string' &&
-        typeof entry.createdAt === 'string' &&
-        typeof entry.total === 'number' &&
-        Array.isArray(entry.items),
-    )
+    typeof entry === 'object' &&
+    entry !== null &&
+    typeof entry.id === 'string' &&
+    typeof entry.createdAt === 'string' &&
+    typeof entry.total === 'number' &&
+    Array.isArray(entry.items)
   );
+}
+
+export function isHistoryEntryArray(value: unknown): value is HistoryEntry[] {
+  return Array.isArray(value) && value.every((entry: Partial<HistoryEntry> | null) => isEntry(entry));
+}
+
+/** Entries written before `source`/`label` existed were all manual runs. */
+export function normalizeEntries(entries: readonly HistoryEntry[]): HistoryEntry[] {
+  return entries.map((entry) => ({ ...entry, source: entry.source ?? 'manual', label: entry.label ?? null }));
 }

@@ -1,5 +1,5 @@
 import { LastFmApiError, LastFmErrorCode } from './lastfm-error.js';
-import { RateLimiter } from './rate-limiter.js';
+import { type RateLimiter } from './rate-limiter.js';
 import { buildApiSignature } from './signature.js';
 import type { Logger } from '../logging/logger.js';
 

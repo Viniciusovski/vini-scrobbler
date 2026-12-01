@@ -68,7 +68,12 @@ describe('lastfm mapper', () => {
 
   it('normalises a single-object response', () => {
     const result = mapScrobbleResponse(
-      { scrobbles: { scrobble: { artist: { '#text': 'Metallica', corrected: '1' }, track: { '#text': 'One' }, timestamp: '1700000000', ignoredMessage: { code: '0' } }, '@attr': { accepted: 1, ignored: 0 } } },
+      {
+        scrobbles: {
+          scrobble: { artist: { '#text': 'Metallica', corrected: '1' }, track: { '#text': 'One' }, timestamp: '1700000000', ignoredMessage: { code: '0' } },
+          '@attr': { accepted: 1, ignored: 0 },
+        },
+      },
       [sent[0]!],
     );
     assert.equal(result.accepted, 1);
@@ -77,7 +82,12 @@ describe('lastfm mapper', () => {
 
   it('maps ignored codes to friendly messages and flags missing entries', () => {
     const result = mapScrobbleResponse(
-      { scrobbles: { scrobble: [{ artist: { '#text': 'Metallica' }, track: { '#text': 'One' }, timestamp: 1, ignoredMessage: { code: 3 } }], '@attr': { accepted: 0, ignored: 1 } } },
+      {
+        scrobbles: {
+          scrobble: [{ artist: { '#text': 'Metallica' }, track: { '#text': 'One' }, timestamp: 1, ignoredMessage: { code: 3 } }],
+          '@attr': { accepted: 0, ignored: 1 },
+        },
+      },
       sent,
     );
     assert.equal(result.results[0]!.ignoredCode, 3);
@@ -122,11 +132,15 @@ describe('parseScrobbleBatch', () => {
 
 describe('RateLimiter', () => {
   it('spaces calls according to the configured rate', async () => {
-    let clock = 0;
+    const clock = 0;
     const waits: number[] = [];
-    const limiter = new RateLimiter(4, () => clock, async (ms) => {
-      waits.push(ms);
-    });
+    const limiter = new RateLimiter(
+      4,
+      () => clock,
+      async (ms) => {
+        waits.push(ms);
+      },
+    );
     await Promise.all([1, 2, 3].map(() => limiter.schedule(async () => clock)));
     assert.deepEqual(waits, [250, 500]);
     limiter.penalize(5000);
@@ -166,15 +180,41 @@ describe('LastFmClient', () => {
 
   it('does not retry permanent errors', async () => {
     const fake = new FakeLastFm();
-    await assert.rejects(build(fake).call('track.scrobble', { sk: 'bad' }, { signed: true, httpMethod: 'POST' }), (e: LastFmApiError) => e.code === 9 && e.httpStatus === 401);
+    await assert.rejects(
+      build(fake).call('track.scrobble', { sk: 'bad' }, { signed: true, httpMethod: 'POST' }),
+      (e: LastFmApiError) => e.code === 9 && e.httpStatus === 401,
+    );
     assert.equal(fake.calls.length, 1);
   });
 
   it('wraps network failures and invalid JSON', async () => {
     const base = new FakeLastFm();
-    const failing = new LastFmClient({ ...{ apiKey: 'k', sharedSecret: 's', apiRoot: 'https://x/', requestTimeoutMs: 10, rateLimiter: new RateLimiter(1000), logger: silentLogger, sleep: async () => undefined, maxRetries: 0 }, fetchFn: async () => { throw new TypeError('fetch failed'); } });
+    const failing = new LastFmClient({
+      ...{
+        apiKey: 'k',
+        sharedSecret: 's',
+        apiRoot: 'https://x/',
+        requestTimeoutMs: 10,
+        rateLimiter: new RateLimiter(1000),
+        logger: silentLogger,
+        sleep: async () => undefined,
+        maxRetries: 0,
+      },
+      fetchFn: async () => {
+        throw new TypeError('fetch failed');
+      },
+    });
     await assert.rejects(failing.call('track.search', {}), (e: LastFmApiError) => e.code === null && e.httpStatus === 503);
-    const html = new LastFmClient({ apiKey: base.apiKey, sharedSecret: 's', apiRoot: 'https://x/', requestTimeoutMs: 10, rateLimiter: new RateLimiter(1000), logger: silentLogger, maxRetries: 0, fetchFn: async () => new Response('<html>', { status: 502 }) });
+    const html = new LastFmClient({
+      apiKey: base.apiKey,
+      sharedSecret: 's',
+      apiRoot: 'https://x/',
+      requestTimeoutMs: 10,
+      rateLimiter: new RateLimiter(1000),
+      logger: silentLogger,
+      maxRetries: 0,
+      fetchFn: async () => new Response('<html>', { status: 502 }),
+    });
     await assert.rejects(html.call('track.search', {}), LastFmApiError);
   });
 });
@@ -188,7 +228,7 @@ describe('config', () => {
   it('applies defaults and validates numbers', () => {
     const config = loadConfig({ LASTFM_API_KEY: 'k', LASTFM_SHARED_SECRET: 'secret-value-1234' });
     assert.equal(config.port, 3000);
-    assert.equal(config.appBaseUrl, 'http://localhost:4200');
+    assert.equal(config.appBaseUrl, 'http://127.0.0.1:4200');
     assert.equal(config.sessionSecret, 'secret-value-1234');
     assert.throws(() => loadConfig({ LASTFM_API_KEY: 'k', LASTFM_SHARED_SECRET: 's', PORT: 'abc' }), ConfigError);
     assert.throws(() => loadConfig({ LASTFM_API_KEY: 'k', LASTFM_SHARED_SECRET: 's', APP_BASE_URL: 'nope' }), ConfigError);

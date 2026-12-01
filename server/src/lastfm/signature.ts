@@ -21,5 +21,7 @@ export function buildApiSignature(params: Readonly<Record<string, string>>, shar
     .map((key) => `${key}${params[key]}`)
     .join('');
 
-  return createHash('md5').update(base + sharedSecret, 'utf8').digest('hex');
+  return createHash('md5')
+    .update(base + sharedSecret, 'utf8')
+    .digest('hex');
 }

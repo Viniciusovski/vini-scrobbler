@@ -10,9 +10,9 @@ export const TEST_NOW = new Date(2025, 0, 10, 12, 0, 0);
 export const TEST_CONFIG: AppConfig = {
   ...DEFAULT_APP_CONFIG,
   apiBaseUrl: '/api',
-  scrobble: { ...DEFAULT_APP_CONFIG.scrobble, delayBetweenBatchesMs: 0, maxBatchSize: 50 },
+  scrobble: { ...DEFAULT_APP_CONFIG.scrobble, delayBetweenBatchesMs: 0, maxBatchSize: 50, batchRetryBaseDelayMs: 1, batchRetryMaxDelayMs: 5 },
   http: { maxRetries: 2, baseDelayMs: 1, maxDelayMs: 5 },
-  history: { maxEntries: 5 },
+  history: { maxEntries: 5, maxItemsPerEntry: 250 },
 };
 
 export class FakeNavigator implements PageNavigator {

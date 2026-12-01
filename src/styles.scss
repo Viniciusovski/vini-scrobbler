@@ -12,8 +12,18 @@ html {
         theme-type: color-scheme,
       ),
       typography: (
-        plain-family: ('Inter', 'Roboto', system-ui, sans-serif),
-        brand-family: ('Inter', 'Roboto', system-ui, sans-serif),
+        plain-family: (
+          'Inter',
+          'Roboto',
+          system-ui,
+          sans-serif,
+        ),
+        brand-family: (
+          'Inter',
+          'Roboto',
+          system-ui,
+          sans-serif,
+        ),
       ),
       density: 0,
     )
@@ -56,22 +66,41 @@ a {
 }
 
 .material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
 }
 
 // Snackbar tones (NotificationService)
 .vs-snack--success {
-  @include mat.snack-bar-overrides((container-color: #1f4d2c, supporting-text-color: #e7ffe9, button-color: #9ff0b3));
+  @include mat.snack-bar-overrides(
+    (
+      container-color: #1f4d2c,
+      supporting-text-color: #e7ffe9,
+      button-color: #9ff0b3,
+    )
+  );
 }
 
 .vs-snack--error {
   @include mat.snack-bar-overrides(
-    (container-color: var(--mat-sys-error-container), supporting-text-color: var(--mat-sys-on-error-container), button-color: var(--mat-sys-on-error-container))
+    (
+      container-color: var(--mat-sys-error-container),
+      supporting-text-color: var(--mat-sys-on-error-container),
+      button-color: var(--mat-sys-on-error-container),
+    )
   );
 }
 
 .vs-danger.mat-mdc-unelevated-button:not(:disabled) {
-  @include mat.button-overrides((filled-container-color: var(--mat-sys-error), filled-label-text-color: var(--mat-sys-on-error)));
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--mat-sys-error),
+      filled-label-text-color: var(--mat-sys-on-error),
+    )
+  );
 }
 
 .vs-spin {

@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Logger } from '@core/logging/logger.service';
-import { Observable, catchError, map, of, shareReplay } from 'rxjs';
+import { type Observable, catchError, map, of, shareReplay } from 'rxjs';
 import type { TrackMetadata, TrackSuggestion } from '../domain/scrobble.models';
 import { TrackCatalogRepository } from '../domain/scrobble.repository';
 

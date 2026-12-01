@@ -1,66 +1,39 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { CLOCK } from '@core/browser/browser.tokens';
-import { APP_CONFIG } from '@core/config/app-config';
-import { toAppError } from '@core/errors/app-error';
 import { Logger } from '@core/logging/logger.service';
 import { HistoryFacade } from '@features/history/application/history.facade';
-import type { HistoryItem } from '@features/history/domain/history.models';
-import { chunk } from '@shared/utils/array.utils';
-import { EMPTY, Subject, Subscription, catchError, concatMap, defer, finalize, from, map, of, takeUntil, tap, throwError, timer } from 'rxjs';
+import { Subject, type Subscription, finalize, takeUntil, tap } from 'rxjs';
 import { ScrobblePlanner } from '../domain/scrobble-planner';
+import type { PlanIssue, ScrobbleItem, ScrobblePlan, ScrobblePlanRequest, ScrobbleStatus } from '../domain/scrobble.models';
 import {
-  IGNORED_DAILY_LIMIT,
-  toPayload,
-  type PlanIssue,
-  type ScrobbleBatchResult,
-  type ScrobbleItem,
-  type ScrobblePlan,
-  type ScrobblePlanRequest,
-  type ScrobbleStatus,
-} from '../domain/scrobble.models';
-import { ScrobbleRepository } from '../domain/scrobble.repository';
+  EMPTY_SUMMARY,
+  SENDABLE_STATUSES,
+  applyUpdates,
+  computeProgress,
+  settleInterrupted,
+  summarize,
+  toHistoryItem,
+  type SubmissionEvent,
+  type SubmissionPhase,
+  type SubmissionProgress,
+  type SubmissionSummary,
+} from '../domain/submission.models';
+import { LastFmScrobbleService } from './lastfm-scrobble.service';
 
-export type SubmissionPhase = 'idle' | 'submitting' | 'finished';
-
-export interface SubmissionProgress {
-  readonly total: number;
-  readonly processed: number;
-  readonly accepted: number;
-  readonly ignored: number;
-  readonly failed: number;
-  readonly percent: number;
-}
-
-export interface SubmissionSummary {
-  readonly accepted: number;
-  readonly ignored: number;
-  readonly failed: number;
-  readonly notSent: number;
-  readonly cancelled: boolean;
-  readonly haltReason: string | null;
-}
-
-const SENDABLE: ReadonlySet<ScrobbleStatus> = new Set(['pending', 'failed']);
-
-/** Stops the run without failing the items that were not attempted. */
-class HaltSubmission extends Error {
-  constructor(readonly reason: string) {
-    super(reason);
-  }
-}
+export type { SubmissionPhase, SubmissionProgress, SubmissionSummary } from '../domain/submission.models';
 
 /**
- * Facade for the scrobbling use case: owns the preview queue and the batch submission.
+ * Facade for the manual scrobbling use case: owns the preview queue and the batch submission.
  * Components only read signals and call intent methods (generate, remove, submit, cancel).
+ * Sending itself is delegated to the shared LastFmScrobbleService.
  */
 @Injectable({ providedIn: 'root' })
 export class ScrobblerFacade {
   private readonly planner = inject(ScrobblePlanner);
-  private readonly repository = inject(ScrobbleRepository);
+  private readonly engine = inject(LastFmScrobbleService);
   private readonly history = inject(HistoryFacade);
   private readonly logger = inject(Logger);
   private readonly clock = inject(CLOCK);
-  private readonly rules = inject(APP_CONFIG).scrobble;
 
   private readonly itemsState = signal<readonly ScrobbleItem[]>([]);
   private readonly phaseState = signal<SubmissionPhase>('idle');
@@ -88,21 +61,7 @@ export class ScrobblerFacade {
   readonly hasCompleted = computed(() => this.counts().accepted + this.counts().ignored > 0);
 
   /** Progress of the current (or last) run only. */
-  readonly progress = computed<SubmissionProgress>(() => {
-    const ids = this.runIds();
-    let accepted = 0;
-    let ignored = 0;
-    let failed = 0;
-    for (const item of this.itemsState()) {
-      if (!ids.has(item.id)) continue;
-      if (item.status === 'accepted') accepted++;
-      else if (item.status === 'ignored') ignored++;
-      else if (item.status === 'failed') failed++;
-    }
-    const processed = accepted + ignored + failed;
-    const total = ids.size;
-    return { total, processed, accepted, ignored, failed, percent: total === 0 ? 0 : Math.round((processed / total) * 100) };
-  });
+  readonly progress = computed<SubmissionProgress>(() => computeProgress(this.itemsState(), this.runIds()));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.subscription?.unsubscribe());
@@ -143,33 +102,26 @@ export class ScrobblerFacade {
 
   /** Sends every pending/failed item in sequential batches. Resolves when the run ends. */
   submit(): Promise<SubmissionSummary> {
-    if (!this.canSubmit()) return Promise.resolve({ accepted: 0, ignored: 0, failed: 0, notSent: 0, cancelled: false, haltReason: null });
+    if (!this.canSubmit()) return Promise.resolve(EMPTY_SUMMARY);
 
-    const queue = this.itemsState().filter((item) => SENDABLE.has(item.status));
-    const batches = chunk(queue, this.rules.maxBatchSize);
+    const queue = this.itemsState().filter((item) => SENDABLE_STATUSES.has(item.status));
     this.runIds.set(new Set(queue.map((item) => item.id)));
     this.haltReasonState.set(null);
     this.phaseState.set('submitting');
-    this.patch(queue.map((item) => item.id), { status: 'pending', message: null });
-    this.logger.info('Scrobble submission started', { items: queue.length, batches: batches.length });
+    this.patch(queue.map((item) => ({ id: item.id, status: 'pending', message: null })));
 
     let cancelled = false;
     return new Promise<SubmissionSummary>((resolve) => {
-      this.subscription = from(batches)
+      this.subscription = this.engine
+        .submit(queue)
         .pipe(
-          concatMap((batch, index) => (index === 0 ? of(batch) : timer(this.rules.delayBetweenBatchesMs).pipe(map(() => batch)))),
-          concatMap((batch) => this.sendBatch(batch)),
           takeUntil(this.cancel$.pipe(tap(() => (cancelled = true)))),
-          catchError((error: unknown) => {
-            if (error instanceof HaltSubmission) {
-              this.haltReasonState.set(error.reason);
-              return EMPTY;
-            }
-            return throwError(() => error);
-          }),
           finalize(() => resolve(this.finishRun(cancelled))),
         )
-        .subscribe({ error: (error: unknown) => this.logger.error('Unexpected submission failure', { error: String(error) }) });
+        .subscribe({
+          next: (event) => this.apply(event),
+          error: (error: unknown) => this.logger.error('Unexpected submission failure', { error: String(error) }),
+        });
     });
   }
 
@@ -177,94 +129,51 @@ export class ScrobblerFacade {
     this.cancel$.next();
   }
 
-  private sendBatch(batch: readonly ScrobbleItem[]) {
-    const ids = batch.map((item) => item.id);
-    return defer(() => {
-      this.patch(ids, { status: 'sending' });
-      return this.repository.submitBatch(batch.map(toPayload));
-    }).pipe(
-      tap((result) => this.applyResult(batch, result)),
-      concatMap((result) =>
-        result.results.some((r) => r.ignoredCode === IGNORED_DAILY_LIMIT)
-          ? throwError(() => new HaltSubmission('Limite diário de scrobbles do Last.fm atingido. Os itens restantes ficaram pendentes.'))
-          : of(result),
-      ),
-      catchError((error: unknown) => {
-        if (error instanceof HaltSubmission) return throwError(() => error);
-        const appError = toAppError(error);
-        this.patch(ids, { status: 'failed', message: appError.message });
-        this.logger.warn('Scrobble batch failed', { size: batch.length, kind: appError.kind, lastfmCode: appError.lastfmCode });
-        // Without a session (or with a broken API key) every next batch would fail the same way.
-        if (appError.kind === 'unauthorized' || (appError.kind === 'server' && appError.status === 500)) {
-          return throwError(() => new HaltSubmission(appError.message));
-        }
-        return of(null);
-      }),
-    );
-  }
-
-  private applyResult(batch: readonly ScrobbleItem[], result: ScrobbleBatchResult): void {
-    const byId = new Map<string, Partial<ScrobbleItem>>();
-    batch.forEach((item, index) => {
-      const r = result.results[index];
-      if (!r) {
-        byId.set(item.id, { status: 'failed', message: 'Sem resposta do Last.fm para este item' });
-        return;
-      }
-      byId.set(item.id, {
-        status: r.accepted ? 'accepted' : 'ignored',
-        message: r.accepted ? (r.corrected ? `Corrigido pelo Last.fm: ${r.artist} — ${r.track}` : null) : r.ignoredMessage,
-        corrected: r.corrected,
-      });
-    });
-    this.itemsState.update((items) => items.map((item) => (byId.has(item.id) ? { ...item, ...byId.get(item.id) } : item)));
+  private apply(event: SubmissionEvent): void {
+    switch (event.type) {
+      case 'sending':
+        this.patch(event.ids.map((id) => ({ id, status: 'sending' })));
+        break;
+      case 'retrying':
+        this.patch(event.ids.map((id) => ({ id, status: 'sending', message: `Falha temporária, nova tentativa em ${Math.ceil(event.delayMs / 1000)}s…` })));
+        break;
+      case 'settled':
+        this.patch(event.updates);
+        break;
+      case 'halted':
+        this.haltReasonState.set(event.reason);
+        break;
+    }
   }
 
   private finishRun(cancelled: boolean): SubmissionSummary {
     this.subscription = null;
     const ids = this.runIds();
-    // Anything still "sending" was interrupted before an answer arrived.
-    this.itemsState.update((items) => items.map((item) => (item.status === 'sending' ? { ...item, status: 'pending', message: 'Envio interrompido — confira no Last.fm antes de reenviar' } : item)));
+    this.itemsState.update(settleInterrupted);
 
     const runItems = this.itemsState().filter((item) => ids.has(item.id));
-    const progress = this.progress();
-    const summary: SubmissionSummary = {
-      accepted: progress.accepted,
-      ignored: progress.ignored,
-      failed: progress.failed,
-      notSent: runItems.filter((item) => item.status === 'pending').length,
-      cancelled,
-      haltReason: cancelled ? 'Envio cancelado pelo usuário.' : this.haltReasonState(),
-    };
+    const summary = summarize(this.itemsState(), ids, cancelled, this.haltReasonState());
     this.phaseState.set('finished');
     this.logger.info('Scrobble submission finished', { ...summary });
 
     if (summary.accepted + summary.ignored + summary.failed > 0) {
       this.history.record({
+        source: 'manual',
+        label: null,
         total: runItems.length,
         accepted: summary.accepted,
         ignored: summary.ignored,
         failed: summary.failed,
         notSent: summary.notSent,
         haltReason: summary.haltReason,
-        items: runItems.map(
-          (item): HistoryItem => ({
-            artist: item.artist,
-            track: item.track,
-            album: item.album,
-            timestamp: item.timestamp,
-            status: item.status === 'sending' ? 'pending' : item.status,
-            message: item.message,
-          }),
-        ),
+        items: runItems.map(toHistoryItem),
       });
     }
     return summary;
   }
 
-  private patch(ids: readonly string[], changes: Partial<Pick<ScrobbleItem, 'status' | 'message'>>): void {
-    const set = new Set(ids);
-    this.itemsState.update((items) => items.map((item) => (set.has(item.id) ? { ...item, ...changes } : item)));
+  private patch(updates: Parameters<typeof applyUpdates>[1]): void {
+    this.itemsState.update((items) => applyUpdates(items, updates));
   }
 
   private resetRun(): void {
@@ -273,4 +182,3 @@ export class ScrobblerFacade {
     this.phaseState.set('idle');
   }
 }
-

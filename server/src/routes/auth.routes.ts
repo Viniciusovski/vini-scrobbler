@@ -6,6 +6,7 @@ import { LastFmApiError } from '../lastfm/lastfm-error.js';
 import type { LastFmService } from '../lastfm/lastfm.service.js';
 import type { Logger } from '../logging/logger.js';
 import type { SessionCipher } from '../session/session-cipher.js';
+import { SPOTIFY_COOKIE_PATH, SPOTIFY_SESSION_COOKIE } from '../spotify/spotify-session.js';
 
 export interface AuthRoutesDeps {
   readonly lastfm: LastFmService;
@@ -50,7 +51,10 @@ export function createAuthRoutes(deps: AuthRoutesDeps): Router {
   router.get('/login', (req, res) => {
     const state = randomBytes(16).toString('base64url');
     const returnUrl = sanitizeReturnUrl(req.query['returnUrl']);
-    res.setHeader('Set-Cookie', serializeCookie(OAUTH_STATE_COOKIE, `${state}|${returnUrl}`, { ...cookieBase, maxAgeSeconds: STATE_TTL_SECONDS, path: '/api/auth' }));
+    res.setHeader(
+      'Set-Cookie',
+      serializeCookie(OAUTH_STATE_COOKIE, `${state}|${returnUrl}`, { ...cookieBase, maxAgeSeconds: STATE_TTL_SECONDS, path: '/api/auth' }),
+    );
     const callback = `${deps.appBaseUrl}/api/auth/callback?state=${encodeURIComponent(state)}`;
     res.redirect(302, deps.lastfm.buildAuthorizeUrl(callback));
   });
@@ -77,7 +81,10 @@ export function createAuthRoutes(deps: AuthRoutesDeps): Router {
         const session = await deps.lastfm.getSession(token);
         res.setHeader('Set-Cookie', [
           clearState,
-          serializeCookie(SESSION_COOKIE, deps.cipher.seal({ name: session.name, sk: session.key }), { ...cookieBase, maxAgeSeconds: deps.sessionMaxAgeSeconds }),
+          serializeCookie(SESSION_COOKIE, deps.cipher.seal({ name: session.name, sk: session.key }), {
+            ...cookieBase,
+            maxAgeSeconds: deps.sessionMaxAgeSeconds,
+          }),
         ]);
         deps.logger.info('auth.login', { user: session.name });
         res.redirect(302, `${deps.appBaseUrl}${sanitizeReturnUrl(returnUrl)}`);
@@ -104,8 +111,12 @@ export function createAuthRoutes(deps: AuthRoutesDeps): Router {
     }),
   );
 
+  /** Signing out of Last.fm also unlinks the Spotify connection held by this browser. */
   router.post('/logout', (_req, res) => {
-    res.setHeader('Set-Cookie', serializeCookie(SESSION_COOKIE, '', { ...cookieBase, maxAgeSeconds: 0 }));
+    res.setHeader('Set-Cookie', [
+      serializeCookie(SESSION_COOKIE, '', { ...cookieBase, maxAgeSeconds: 0 }),
+      serializeCookie(SPOTIFY_SESSION_COOKIE, '', { ...cookieBase, maxAgeSeconds: 0, path: SPOTIFY_COOKIE_PATH }),
+    ]);
     res.status(204).end();
   });
 

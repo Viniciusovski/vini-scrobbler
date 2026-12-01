@@ -1,0 +1,73 @@
+<form [formGroup]="form" (ngSubmit)="preview.emit()" novalidate>
+  <div class="grid">
+    <mat-form-field>
+      <mat-label>Repetições da seleção</mat-label>
+      <input matInput type="number" inputmode="numeric" formControlName="repetitions" min="1" [max]="maxRepetitions()" required />
+      <mat-icon matIconPrefix aria-hidden="true">repeat</mat-icon>
+      <mat-hint>De 1 a {{ maxRepetitions() }}</mat-hint>
+      @if (errorFor('repetitions'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Intervalo entre músicas (s)</mat-label>
+      <input matInput type="number" inputmode="numeric" formControlName="gapSeconds" min="0" max="3600" />
+      <mat-icon matIconPrefix aria-hidden="true">more_time</mat-icon>
+      @if (errorFor('gapSeconds'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <mat-button-toggle-group formControlName="mode" aria-label="Como posicionar os horários" class="mode">
+    <mat-button-toggle value="end-now"><mat-icon aria-hidden="true">schedule</mat-icon> Terminando agora</mat-button-toggle>
+    <mat-button-toggle value="end-at"><mat-icon aria-hidden="true">west</mat-icon> Terminando em</mat-button-toggle>
+    <mat-button-toggle value="start-at"><mat-icon aria-hidden="true">east</mat-icon> Começando em</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  @if (form.controls.mode.value !== 'end-now') {
+    <div class="grid">
+      <mat-form-field>
+        <mat-label>Data</mat-label>
+        <input matInput [matDatepicker]="datePicker" formControlName="date" [max]="today" required />
+        <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+        <mat-datepicker #datePicker />
+        <mat-hint>dd/mm/aaaa</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Hora</mat-label>
+        <input matInput [matTimepicker]="timePicker" formControlName="time" required />
+        <mat-timepicker-toggle matIconSuffix [for]="timePicker" />
+        <mat-timepicker #timePicker interval="15m" />
+      </mat-form-field>
+    </div>
+  }
+
+  @let plan = estimate();
+  @if (plan.stats; as stats) {
+    <div class="summary" aria-live="polite">
+      <p class="total">
+        <strong>{{ stats.tracks | number }}</strong> música(s) × <strong>{{ stats.repetitions | number }}</strong> =
+        <strong class="big">{{ stats.scrobbles | number }}</strong> scrobbles
+      </p>
+      <p class="window">
+        De {{ stats.start * 1000 | date: 'dd/MM/yy HH:mm' }} a {{ stats.end * 1000 | date: 'dd/MM/yy HH:mm' }} ({{ stats.spanSeconds | duration }} de audição)
+      </p>
+    </div>
+  }
+  @if (plan.issues.length) {
+    <ul class="issues">
+      @for (issue of plan.issues; track issue.code) {
+        <li [class.error]="issue.severity === 'error'" [attr.role]="issue.severity === 'error' ? 'alert' : 'status'">
+          <mat-icon aria-hidden="true">{{ issue.severity === 'error' ? 'error' : 'warning' }}</mat-icon>
+          <span>{{ issue.message }}</span>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="!plan.valid || form.invalid || disabled()"><mat-icon>preview</mat-icon> Gerar prévia</button>
+  </div>
+</form>

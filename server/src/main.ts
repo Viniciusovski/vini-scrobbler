@@ -17,7 +17,12 @@ function main(): void {
 
   const logger = createLogger(config.logLevel);
   const server = createApp({ config, logger }).listen(config.port, () => {
-    logger.info('server.started', { port: config.port, appBaseUrl: config.appBaseUrl, production: config.isProduction });
+    logger.info('server.started', {
+      port: config.port,
+      appBaseUrl: config.appBaseUrl,
+      production: config.isProduction,
+      spotify: config.spotify ? 'configured' : 'disabled',
+    });
   });
 
   const shutdown = (signal: string): void => {

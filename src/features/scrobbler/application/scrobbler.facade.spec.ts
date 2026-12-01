@@ -42,13 +42,13 @@ describe('ScrobblerFacade', () => {
     const items = facade.items();
     expect(items.length).toBe(5);
     expect(items.map((i) => i.timestamp)).toEqual([...items.map((i) => i.timestamp)].sort((a, b) => a - b));
-    expect(facade.counts()).toEqual(jasmine.objectContaining({ total: 5, pending: 5, sendable: 5 }));
-    expect(facade.canSubmit()).toBeTrue();
+    expect(facade.counts()).toEqual(expect.objectContaining({ total: 5, pending: 5, sendable: 5 }));
+    expect(facade.canSubmit()).toBe(true);
   });
 
   it('keeps the queue untouched when the plan is invalid and exposes the issues', () => {
     const plan = facade.addToQueue(request(5, { anchor: new Date(2030, 0, 1) }));
-    expect(plan.valid).toBeFalse();
+    expect(plan.valid).toBe(false);
     expect(facade.items().length).toBe(0);
     expect(facade.lastIssues()[0]!.code).toBe('future');
     facade.dismissIssues();
@@ -61,7 +61,7 @@ describe('ScrobblerFacade', () => {
     expect(facade.items().length).toBe(2);
     facade.clearQueue();
     expect(facade.items().length).toBe(0);
-    expect(facade.canSubmit()).toBeFalse();
+    expect(facade.canSubmit()).toBe(false);
   });
 
   it('sends the queue in batches of 50 and records history', async () => {
@@ -70,9 +70,9 @@ describe('ScrobblerFacade', () => {
 
     expect(mock.scrobbles.calls.map((c) => c.length)).toEqual([50, 50, 20]);
     expect(summary).toEqual({ accepted: 120, ignored: 0, failed: 0, notSent: 0, cancelled: false, haltReason: null });
-    expect(facade.progress()).toEqual(jasmine.objectContaining({ total: 120, processed: 120, percent: 100 }));
+    expect(facade.progress()).toEqual(expect.objectContaining({ total: 120, processed: 120, percent: 100 }));
     expect(facade.phase()).toBe('finished');
-    expect(facade.hasCompleted()).toBeTrue();
+    expect(facade.hasCompleted()).toBe(true);
     expect(history.entries()[0]!.accepted).toBe(120);
   });
 
@@ -95,13 +95,34 @@ describe('ScrobblerFacade', () => {
     expect(summary.failed).toBe(1);
   });
 
-  it('marks a failed batch per item and continues with the next batches', async () => {
-    facade.addToQueue(request(60));
+  it('retries a batch after a temporary failure (RN11)', async () => {
+    facade.addToQueue(request(10));
     mock.scrobbles.failNext(unavailableError());
+    const summary = await facade.submit();
+    expect(mock.scrobbles.calls.length).toBe(2);
+    expect(summary).toEqual(expect.objectContaining({ accepted: 10, failed: 0 }));
+  });
+
+  it('does not retry permanent failures', async () => {
+    facade.addToQueue(request(2));
+    mock.scrobbles.failNext(new AppError('validation', 'Dados inválidos', { status: 400 }));
+    const summary = await facade.submit();
+    expect(mock.scrobbles.calls.length).toBe(1);
+    expect(summary.failed).toBe(2);
+  });
+
+  it('marks a failed batch per item once retries are exhausted and continues with the next batches', async () => {
+    facade.addToQueue(request(60));
+    mock.scrobbles.failNext(unavailableError()).failNext(unavailableError()).failNext(unavailableError());
     const summary = await facade.submit();
     expect(summary.failed).toBe(50);
     expect(summary.accepted).toBe(10);
-    expect(facade.items().filter((i) => i.status === 'failed').every((i) => i.message === 'Last.fm indisponível')).toBeTrue();
+    expect(
+      facade
+        .items()
+        .filter((i) => i.status === 'failed')
+        .every((i) => i.message === 'Last.fm indisponível'),
+    ).toBe(true);
 
     // Re-sending only picks up failed items.
     const retry = await facade.submit();
@@ -140,8 +161,8 @@ describe('ScrobblerFacade', () => {
     facade.addToQueue(request(3));
     mock.scrobbles.next(() => NEVER);
     const running = facade.submit();
-    expect(facade.isSubmitting()).toBeTrue();
-    expect(facade.items().every((i) => i.status === 'sending')).toBeTrue();
+    expect(facade.isSubmitting()).toBe(true);
+    expect(facade.items().every((i) => i.status === 'sending')).toBe(true);
 
     facade.remove(facade.items()[0]!.id); // ignored while submitting
     facade.clearQueue();
@@ -150,14 +171,14 @@ describe('ScrobblerFacade', () => {
 
     facade.cancel();
     const summary = await running;
-    expect(summary.cancelled).toBeTrue();
+    expect(summary.cancelled).toBe(true);
     expect(summary.notSent).toBe(3);
-    expect(facade.items().every((i) => i.status === 'pending' && !!i.message)).toBeTrue();
+    expect(facade.items().every((i) => i.status === 'pending' && !!i.message)).toBe(true);
     expect(history.entries().length).toBe(0); // nothing processed → nothing recorded
   });
 
   it('resolves immediately when there is nothing to send', async () => {
-    expect(await facade.submit()).toEqual(jasmine.objectContaining({ accepted: 0, cancelled: false }));
+    expect(await facade.submit()).toEqual(expect.objectContaining({ accepted: 0, cancelled: false }));
   });
 
   it('clears completed items and resets the run', async () => {

@@ -3,7 +3,7 @@ export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 const ORDER: Readonly<Record<LogLevel, number>> = { debug: 10, info: 20, warn: 30, error: 40 };
 
 /** Keys whose values must never reach the logs. */
-const REDACTED_KEYS = /^(sk|token|api_sig|api_key|key|secret|password|cookie|authorization)$/i;
+const REDACTED_KEYS = /^(sk|token|api_sig|api_key|key|secret|password|cookie|authorization|access_?token|refresh_?token|client_?secret)$/i;
 
 export interface Logger {
   debug(event: string, data?: Record<string, unknown>): void;

@@ -16,7 +16,11 @@
         <div class="what">
           <span class="track">{{ item.track }}</span>
           <span class="meta">
-            {{ item.artist }}@if (item.album) { · {{ item.album }} } · {{ item.durationSeconds | duration }}
+            {{ item.artist }}
+            @if (item.album) {
+              · {{ item.album }}
+            }
+            · {{ item.durationSeconds | duration }}
           </span>
           @if (item.message) {
             <span class="message" [class.error]="item.status === 'failed' || item.status === 'ignored'">{{ item.message }}</span>

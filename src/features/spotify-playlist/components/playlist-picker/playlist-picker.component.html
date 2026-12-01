@@ -1,0 +1,90 @@
+<form class="reference" (submit)="submitReference($event)" aria-label="Abrir playlist por link">
+  <mat-form-field>
+    <mat-label>Link, URI ou ID da playlist</mat-label>
+    <input matInput [value]="reference()" (input)="onInput('reference', $event)" placeholder="https://open.spotify.com/playlist/…" autocomplete="off" />
+    <mat-icon matIconPrefix aria-hidden="true">link</mat-icon>
+    @if (referenceInvalid()) {
+      <mat-hint class="hint-error">Formato não reconhecido. Use o link de compartilhamento da playlist.</mat-hint>
+    }
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="!reference().trim() || referenceInvalid()">Abrir</button>
+</form>
+
+<div class="library-head">
+  <h3>
+    Suas playlists
+    @if (total()) {
+      <span class="count">({{ total() | number }})</span>
+    }
+  </h3>
+  @if (playlists().length > 6) {
+    <mat-form-field class="filter" subscriptSizing="dynamic">
+      <mat-label>Filtrar</mat-label>
+      <input matInput [value]="filter()" (input)="onInput('filter', $event)" autocomplete="off" />
+      <mat-icon matIconPrefix aria-hidden="true">search</mat-icon>
+    </mat-form-field>
+  }
+</div>
+
+@if (error(); as message) {
+  <p class="error" role="alert">
+    <mat-icon aria-hidden="true">error</mat-icon>
+    <span>{{ message }}</span>
+    <button mat-button type="button" (click)="retry.emit()">Tentar novamente</button>
+  </p>
+}
+
+<ul class="grid" [attr.aria-busy]="loading()" aria-label="Playlists do Spotify">
+  @for (playlist of visible(); track playlist.id) {
+    <li>
+      <button
+        type="button"
+        class="card"
+        [class.active]="playlist.id === activeId()"
+        (click)="open.emit(playlist.id)"
+        [attr.aria-pressed]="playlist.id === activeId()"
+      >
+        @if (playlist.imageUrl) {
+          <img [src]="playlist.imageUrl" alt="" width="56" height="56" loading="lazy" />
+        } @else {
+          <span class="cover" aria-hidden="true"><mat-icon>queue_music</mat-icon></span>
+        }
+        <span class="meta">
+          <span class="name">{{ playlist.name }}</span>
+          <span class="sub">
+            {{ playlist.owner.displayName }}
+            @if (playlist.trackCount !== null) {
+              · {{ playlist.trackCount | number }} itens
+            }
+          </span>
+        </span>
+        @if (!playlist.isOwner && !playlist.collaborative) {
+          <mat-icon
+            class="lock"
+            aria-label="Pode não ser legível"
+            matTooltip="O Spotify só libera as músicas de playlists que você criou ou nas quais colabora."
+            >lock</mat-icon
+          >
+        }
+      </button>
+    </li>
+  }
+  @if (loading()) {
+    @for (i of skeletons; track i) {
+      <li class="card skeleton">
+        <vs-skeleton width="56px" height="56px" />
+        <span class="meta"><vs-skeleton width="70%" height="14px" /><vs-skeleton width="45%" height="12px" /></span>
+      </li>
+    }
+  }
+</ul>
+
+@if (!loading() && playlists().length === 0 && !error()) {
+  <p class="empty">Nenhuma playlist encontrada na sua conta. Cole o link de uma playlist acima.</p>
+}
+
+@if (hasMore() && !loading()) {
+  <div class="more">
+    <button mat-stroked-button type="button" (click)="loadMore.emit()"><mat-icon>expand_more</mat-icon> Carregar mais</button>
+  </div>
+}

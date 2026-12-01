@@ -9,18 +9,45 @@ import { RateLimiter } from './lastfm/rate-limiter.js';
 import type { Logger } from './logging/logger.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
 import { createScrobbleRoutes } from './routes/scrobble.routes.js';
+import { createSpotifyRoutes, type SpotifyIntegration } from './routes/spotify.routes.js';
 import { SessionCipher } from './session/session-cipher.js';
+import { SpotifyApiClient } from './spotify/spotify-api.client.js';
+import { SpotifyAuthClient } from './spotify/spotify-auth.client.js';
+import { SpotifySessionCipher, SpotifyTokenRefresher } from './spotify/spotify-session.js';
+import { SpotifyService } from './spotify/spotify.service.js';
 
 export interface AppDeps {
   readonly config: ServerConfig;
   readonly logger: Logger;
-  /** Injected in tests to simulate the Last.fm API. */
+  /** Injected in tests to simulate the Last.fm and Spotify APIs. */
   readonly fetchFn?: typeof fetch;
   readonly lastfmRetryBaseDelayMs?: number;
+  readonly spotifyRetryBaseDelayMs?: number;
+}
+
+function createSpotifyIntegration({ config, logger, fetchFn, spotifyRetryBaseDelayMs }: AppDeps): SpotifyIntegration | null {
+  const spotify = config.spotify;
+  if (!spotify) return null;
+  const auth = new SpotifyAuthClient({ ...spotify, ...(fetchFn ? { fetchFn } : {}) });
+  const api = new SpotifyApiClient({
+    apiRoot: spotify.apiRoot,
+    requestTimeoutMs: spotify.requestTimeoutMs,
+    logger,
+    ...(fetchFn ? { fetchFn } : {}),
+    ...(spotifyRetryBaseDelayMs !== undefined ? { retryBaseDelayMs: spotifyRetryBaseDelayMs } : {}),
+  });
+  return {
+    auth,
+    service: new SpotifyService(api),
+    cipher: new SpotifySessionCipher(config.sessionSecret, spotify.sessionMaxAgeSeconds),
+    refresher: new SpotifyTokenRefresher(auth),
+    sessionMaxAgeSeconds: spotify.sessionMaxAgeSeconds,
+  };
 }
 
 /** Composition root: wires every dependency explicitly (no hidden singletons). */
-export function createApp({ config, logger, fetchFn, lastfmRetryBaseDelayMs }: AppDeps): Express {
+export function createApp(deps: AppDeps): Express {
+  const { config, logger, fetchFn, lastfmRetryBaseDelayMs } = deps;
   const client = new LastFmClient({
     apiKey: config.lastfm.apiKey,
     sharedSecret: config.lastfm.sharedSecret,
@@ -34,6 +61,7 @@ export function createApp({ config, logger, fetchFn, lastfmRetryBaseDelayMs }: A
   const lastfm = new LastFmService(client, config.lastfm.authUrl);
   const cipher = new SessionCipher(config.sessionSecret, config.sessionMaxAgeSeconds);
   const secureCookies = config.appBaseUrl.startsWith('https://');
+  const spotify = createSpotifyIntegration(deps);
 
   const app = express();
   app.disable('x-powered-by');
@@ -47,9 +75,13 @@ export function createApp({ config, logger, fetchFn, lastfmRetryBaseDelayMs }: A
   api.use(csrfGuard());
   api.use(sessionReader(cipher));
   api.get('/health', (_req, res) => {
-    res.json({ status: 'ok' });
+    res.json({ status: 'ok', spotify: spotify ? 'configured' : 'disabled' });
   });
-  api.use('/auth', createAuthRoutes({ lastfm, cipher, logger, appBaseUrl: config.appBaseUrl, secureCookies, sessionMaxAgeSeconds: config.sessionMaxAgeSeconds }));
+  api.use(
+    '/auth',
+    createAuthRoutes({ lastfm, cipher, logger, appBaseUrl: config.appBaseUrl, secureCookies, sessionMaxAgeSeconds: config.sessionMaxAgeSeconds }),
+  );
+  api.use('/spotify', createSpotifyRoutes({ spotify, logger, appBaseUrl: config.appBaseUrl, secureCookies }));
   api.use(createScrobbleRoutes({ lastfm, logger, secureCookies }));
   api.use((_req, res) => sendError(res, 404, 'not_found', 'Rota não encontrada'));
   api.use(errorHandler(logger));

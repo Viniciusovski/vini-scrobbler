@@ -1,4 +1,6 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
 h2 {
   margin: 0;
@@ -21,14 +23,29 @@ h2 {
   font: var(--mat-sys-label-medium);
   color: var(--vs-success);
 
-  img { border-radius: 8px; object-fit: cover; }
-  span { display: inline-flex; align-items: center; gap: 4px; }
-  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  img {
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
 
-  &.muted { color: var(--mat-sys-on-surface-variant); }
+  &.muted {
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
-.section { margin: 8px 0 12px; }
+.section {
+  margin: 8px 0 12px;
+}
 
 .grid {
   display: grid;
@@ -36,15 +53,25 @@ h2 {
   column-gap: 12px;
   row-gap: 12px;
 
-  .span-2 { grid-column: 1 / -1; }
+  .span-2 {
+    grid-column: 1 / -1;
+  }
 }
 
 .mode {
   margin-bottom: 16px;
   width: 100%;
 
-  mat-button-toggle { flex: 1; }
-  mat-icon { font-size: 18px; width: 18px; height: 18px; vertical-align: middle; margin-right: 4px; }
+  mat-button-toggle {
+    flex: 1;
+  }
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
 }
 
 .now {
@@ -53,8 +80,14 @@ h2 {
   padding-top: 8px;
 }
 
-.option-track { display: block; }
-.option-artist { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.option-track {
+  display: block;
+}
+.option-artist {
+  display: block;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
 
 .summary {
   display: flex;
@@ -67,8 +100,14 @@ h2 {
   font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface-variant);
 
-  mat-icon { color: var(--mat-sys-primary); flex: none; }
-  strong { color: var(--mat-sys-on-surface); font-weight: 600; }
+  mat-icon {
+    color: var(--mat-sys-primary);
+    flex: none;
+  }
+  strong {
+    color: var(--mat-sys-on-surface);
+    font-weight: 600;
+  }
 }
 
 .actions {
@@ -76,10 +115,17 @@ h2 {
   justify-content: flex-end;
   margin-top: 16px;
 
-  button { height: 48px; padding: 0 24px; }
+  button {
+    height: 48px;
+    padding: 0 24px;
+  }
 }
 
 @media (max-width: 599px) {
-  .grid { grid-template-columns: 1fr; }
-  .actions button { width: 100%; }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .actions button {
+    width: 100%;
+  }
 }

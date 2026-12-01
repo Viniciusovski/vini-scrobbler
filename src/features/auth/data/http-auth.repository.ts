@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG } from '@core/config/app-config';
 import { AppError } from '@core/errors/app-error';
 import { SKIP_SESSION_EXPIRED } from '@core/http/http-context';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { type Observable, catchError, map, of, throwError } from 'rxjs';
 import type { AuthUser } from '../domain/auth.models';
 import { AuthRepository } from '../domain/auth.repository';
 
@@ -15,9 +15,7 @@ export class HttpAuthRepository extends AuthRepository {
   getCurrentUser(): Observable<AuthUser | null> {
     return this.http
       .get<AuthUser>(`${this.baseUrl}/me`, { context: new HttpContext().set(SKIP_SESSION_EXPIRED, true) })
-      .pipe(
-        catchError((error: unknown) => (error instanceof AppError && error.kind === 'unauthorized' ? of(null) : throwError(() => error))),
-      );
+      .pipe(catchError((error: unknown) => (error instanceof AppError && error.kind === 'unauthorized' ? of(null) : throwError(() => error))));
   }
 
   logout(): Observable<void> {

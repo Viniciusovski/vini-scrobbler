@@ -11,17 +11,35 @@
   }
 </header>
 
-@if (history.isEmpty()) {
+@if (history.loading() && history.isEmpty()) {
+  <div class="loading" aria-busy="true" aria-label="Carregando histórico">
+    @for (i of [1, 2, 3]; track i) {
+      <vs-skeleton height="64px" />
+    }
+  </div>
+} @else if (history.isEmpty()) {
   <vs-empty-state icon="history" title="Nenhum envio ainda" description="Quando você enviar scrobbles, um resumo de cada envio aparecerá aqui.">
     <a mat-flat-button routerLink="/scrobble">Criar scrobbles</a>
   </vs-empty-state>
 } @else {
   @let totals = history.totals();
   <dl class="totals" aria-label="Totais">
-    <div><dt>Envios</dt><dd>{{ totals.runs | number }}</dd></div>
-    <div><dt>Aceitos</dt><dd class="ok">{{ totals.accepted | number }}</dd></div>
-    <div><dt>Ignorados</dt><dd class="warn">{{ totals.ignored | number }}</dd></div>
-    <div><dt>Falhas</dt><dd class="bad">{{ totals.failed | number }}</dd></div>
+    <div>
+      <dt>Envios</dt>
+      <dd>{{ totals.runs | number }}</dd>
+    </div>
+    <div>
+      <dt>Aceitos</dt>
+      <dd class="ok">{{ totals.accepted | number }}</dd>
+    </div>
+    <div>
+      <dt>Ignorados</dt>
+      <dd class="warn">{{ totals.ignored | number }}</dd>
+    </div>
+    <div>
+      <dt>Falhas</dt>
+      <dd class="bad">{{ totals.failed | number }}</dd>
+    </div>
   </dl>
 
   <mat-accordion multi displayMode="flat" class="entries">
@@ -29,14 +47,34 @@
       <mat-expansion-panel>
         <mat-expansion-panel-header>
           <mat-panel-title>
-            <span class="when">{{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
-            <span class="tracks">{{ entry.tracks.slice(0, 2).join(', ') }}@if (entry.tracks.length > 2) { +{{ entry.tracks.length - 2 }} }</span>
+            <span class="when">
+              @if (entry.source === 'spotify-playlist') {
+                <mat-icon class="source" aria-hidden="true">queue_music</mat-icon> Playlist do Spotify ·
+              }
+              {{ entry.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+            </span>
+            @if (entry.label) {
+              <span class="tracks">{{ entry.label }}</span>
+            } @else {
+              <span class="tracks"
+                >{{ entry.tracks.slice(0, 2).join(', ') }}
+                @if (entry.tracks.length > 2) {
+                  +{{ entry.tracks.length - 2 }}
+                }
+              </span>
+            }
           </mat-panel-title>
           <mat-panel-description>
             <span class="ok">{{ entry.accepted }} ✓</span>
-            @if (entry.ignored) { <span class="warn">{{ entry.ignored }} ignorados</span> }
-            @if (entry.failed) { <span class="bad">{{ entry.failed }} falhas</span> }
-            @if (entry.notSent) { <span>{{ entry.notSent }} não enviados</span> }
+            @if (entry.ignored) {
+              <span class="warn">{{ entry.ignored }} ignorados</span>
+            }
+            @if (entry.failed) {
+              <span class="bad">{{ entry.failed }} falhas</span>
+            }
+            @if (entry.notSent) {
+              <span>{{ entry.notSent }} não enviados</span>
+            }
           </mat-panel-description>
         </mat-expansion-panel-header>
 
@@ -49,7 +87,9 @@
               <li>
                 <span class="time">{{ item.timestamp * 1000 | date: 'dd/MM HH:mm' }}</span>
                 <span class="name">{{ item.artist }} — {{ item.track }}</span>
-                @if (item.message) { <span class="msg">{{ item.message }}</span> }
+                @if (item.message) {
+                  <span class="msg">{{ item.message }}</span>
+                }
                 <vs-status-badge [status]="item.status" />
               </li>
             }

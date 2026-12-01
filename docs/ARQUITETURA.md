@@ -2,6 +2,8 @@
 
 Este documento cobre a análise da API do Last.fm, o comparativo com o Open Scrobbler, a arquitetura, o fluxograma, a estrutura de pastas, o modelo de entidades, a estratégia de autenticação e segurança, a estratégia de testes e as melhorias futuras.
 
+> A funcionalidade **Spotify Playlist Scrobbler** (integração OAuth com o Spotify, motor de envio compartilhado e histórico em IndexedDB) está documentada em [SPOTIFY-PLAYLIST-SCROBBLER.md](SPOTIFY-PLAYLIST-SCROBBLER.md).
+
 > **Sobre as fontes.** As páginas de documentação do Last.fm (`last.fm/api/*`) recusam acesso automatizado (HTTP 402) e o openscrobbler.com é renderizado só no cliente. Por isso a análise abaixo vem do conhecimento da API pública 2.0, estável há anos. Os pontos marcados com ⚠️ valem uma conferência manual na documentação oficial. Todos eles são **configuráveis** no código ou tratados pela própria resposta da API, então uma divergência não quebra o app.
 
 ---
@@ -144,17 +146,17 @@ flowchart TB
 | Camada | Responsabilidade | Exemplo |
 |---|---|---|
 | **domain** | Regras de negócio puras e contratos (ports) | `ScrobblePlanner`, `ScrobbleRepository` (classe abstrata) |
-| **data** | Adapters dos ports: HTTP, localStorage | `HttpScrobbleRepository`, `LocalStorageHistoryRepository` |
-| **application** | Casos de uso e estado em Signals (**Facade**) | `ScrobblerFacade`, `AuthFacade`, `HistoryFacade` |
+| **data** | Adapters dos ports: HTTP, IndexedDB, localStorage | `HttpScrobbleRepository`, `IndexedDbHistoryRepository`, `HttpSpotifyRepository` |
+| **application** | Casos de uso e estado em Signals (**Facade**) e serviços de aplicação | `ScrobblerFacade`, `SpotifyPlaylistFacade`, `LastFmScrobbleService`, `HistoryFacade` |
 | **pages / components** | UI. Páginas (smart) conversam com o facade; componentes (presentational) só usam `input()`/`output()` | `ScrobblerPage`, `ScrobblePreviewComponent` |
 | **core** | Infraestrutura transversal: interceptors, erros, logging, storage, tema | `retryInterceptor`, `GlobalErrorHandler` |
 | **shared** | UI e utilitários reutilizáveis, sem regra de negócio | `StatusBadgeComponent`, `chunk()` |
-| **layout** | Casca da aplicação | `ShellComponent` |
+| **layout** | Casca da aplicação (toolbar + menu lateral responsivo) | `ShellComponent` |
 
 **Aplicação dos princípios:**
 
 - **SRP:** `LastFmClient` só transporta (assinatura, retry, rate limit); `LastFmService` só monta casos de uso; o planejador só calcula horários.
-- **OCP / DIP:** as features dependem de **ports** (`AuthRepository`, `ScrobbleRepository`, `TrackCatalogRepository`, `HistoryRepository`). Trocar localStorage por IndexedDB, ou a API real por um mock, muda só uma linha do `app.config.ts`.
+- **OCP / DIP:** as features dependem de **ports** (`AuthRepository`, `ScrobbleRepository`, `TrackCatalogRepository`, `HistoryRepository`). Trocar o armazenamento do histórico (hoje IndexedDB, com fallback para localStorage), ou a API real por um mock, muda só uma linha do `app.config.ts`.
 - **ISP:** ports pequenos (o catálogo de faixas é separado do envio de scrobbles).
 - **Repository Pattern:** toda integração externa passa por um repositório.
 - **Facade Pattern:** componentes nunca chamam `HttpClient`. Leem Signals e disparam intenções (`addToQueue`, `submit`, `cancel`).
@@ -164,7 +166,7 @@ flowchart TB
 
 | Decisão | Motivo |
 |---|---|
-| Angular 20, **zoneless** + `OnPush` em tudo | Menos trabalho de change detection, sem o custo do zone.js |
+| Angular 22, **zoneless** + `OnPush` em tudo | Menos trabalho de change detection, sem o custo do zone.js |
 | **Signals** para estado; RxJS para fluxos assíncronos | Signals para estado síncrono e derivado (`computed`); RxJS onde há tempo envolvido (debounce, lotes sequenciais, cancelamento com `takeUntil`) |
 | `input()` / `output()` / `@if` / `@for` / `@let` | APIs modernas e type-safe |
 | Rotas e páginas **lazy** | O bundle inicial carrega só o essencial |
@@ -286,7 +288,7 @@ vini-scrobbler/
 │   ├── testing/                     # test-providers, http-testing, lastfm-api.mock
 │   ├── index.html · main.ts · styles.scss
 ├── docs/ARQUITETURA.md
-├── proxy.conf.json · karma.conf.js · angular.json · tsconfig*.json · package.json
+├── proxy.conf.json · jest.config.cjs · eslint.config.mjs · angular.json · tsconfig*.json · package.json
 ```
 
 ---
@@ -394,10 +396,10 @@ O `GlobalErrorHandler` pega o que escapar, registra no log e mostra uma notifica
 
 | Nível | Ferramenta | O que cobre |
 |---|---|---|
-| Domínio | Jasmine | `ScrobblePlanner`: distribuição, modos, mínimo de 30 s, futuro, >14 dias, limite diário, sobreposição |
-| Facades | Jasmine + fakes | Lotes de 50, ignorados, falha parcial, reenvio, sessão expirada, limite diário, cancelamento, histórico |
+| Domínio | Jest | `ScrobblePlanner`: distribuição, modos, mínimo de 30 s, futuro, >14 dias, limite diário, sobreposição |
+| Facades e serviços | Jest + fakes | Lotes de 50, ignorados, falha parcial, reenvio, sessão expirada, limite diário, cancelamento, histórico |
 | Repositórios / interceptors | `HttpTestingController` com a cadeia real de interceptors | Payloads, headers, 404→null, retry seguro, `AppError`, sessão expirada |
-| Componentes e páginas | TestBed (zoneless) | Formulário (validação, autocomplete, preenchimento automático), prévia virtualizada, progresso, páginas, shell, acessibilidade |
+| Componentes e páginas | Angular Testing Library + TestBed (zoneless) | Formulário (validação, autocomplete, preenchimento automático), prévia virtualizada, progresso, páginas, shell, acessibilidade |
 | BFF | `node:test` + **FakeLastFm** | Assinatura (vetores conhecidos e UTF-8), cookie, mapper, validação, rate limiter, retry, e o fluxo HTTP completo: login → callback → me → scrobble → erros 9/29 → logout |
 
 **Mock da API do Last.fm:**
@@ -405,15 +407,15 @@ O `GlobalErrorHandler` pega o que escapar, registra no log e mostra uma notifica
 - [server/test/fakes/fake-lastfm.ts](../server/test/fakes/fake-lastfm.ts): imita `ws.audioscrobbler.com`, inclusive validando `api_sig`, os códigos de erro e o formato objeto/array das respostas.
 - [src/testing/lastfm-api.mock.ts](../src/testing/lastfm-api.mock.ts): fixtures e repositórios fake no contrato do BFF, para os testes do Angular.
 
-A cobertura mínima de **80%** (statements, branches, functions e lines) é verificada pelo `karma.conf.js`, e o build de testes falha abaixo disso.
+A cobertura mínima de **80%** (statements, branches, functions e lines) é verificada pelo `jest.config.cjs` (frontend) e pelo `npm run test:api:coverage` (BFF); os dois falham abaixo disso.
 
 ---
 
 ## 9. Melhorias futuras recomendadas
 
-1. **Importar listas**: colar texto ou CSV (`Artista - Música`), importar playlists do Spotify, Deezer ou YouTube, ou um álbum inteiro via `album.getInfo`, com horários pela duração de cada faixa.
+1. **Importar listas**: colar texto ou CSV (`Artista - Música`), playlists do Deezer ou YouTube, ou um álbum inteiro via `album.getInfo`. (Playlists do **Spotify** já são suportadas: ver [SPOTIFY-PLAYLIST-SCROBBLER.md](SPOTIFY-PLAYLIST-SCROBBLER.md).)
 2. **Editar itens na prévia**: mudar o horário de um item e arrastar para reordenar, recalculando os seguintes.
-3. **Histórico sincronizado**: hoje é local. Poderia ir para um banco (SQLite/Postgres) no BFF, com exportação CSV/JSON.
+3. **Histórico sincronizado**: hoje é local (IndexedDB). Poderia ir para um banco (SQLite/Postgres) no BFF, com exportação CSV/JSON.
 4. **Fila persistente**: guardar a prévia em `sessionStorage`/IndexedDB para sobreviver a um refresh no meio do envio.
 5. **Envio em segundo plano**: fila no servidor (BullMQ/Redis) para lotes muito grandes, retomando de onde parou e respeitando o limite diário ao longo dos dias.
 6. **Conferir duplicatas** com `user.getRecentTracks` antes de reenviar itens interrompidos.

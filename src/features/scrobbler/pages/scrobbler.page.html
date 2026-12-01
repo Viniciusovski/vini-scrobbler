@@ -31,7 +31,13 @@
       </div>
       <div class="tools">
         @if (facade.hasCompleted()) {
-          <button mat-button type="button" (click)="facade.clearCompleted()" [disabled]="facade.isSubmitting()" matTooltip="Remove os itens já enviados ou ignorados">
+          <button
+            mat-button
+            type="button"
+            (click)="facade.clearCompleted()"
+            [disabled]="facade.isSubmitting()"
+            matTooltip="Remove os itens já enviados ou ignorados"
+          >
             <mat-icon>done_all</mat-icon> Limpar enviados
           </button>
         }

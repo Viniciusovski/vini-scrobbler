@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG } from '@core/config/app-config';
 import { AppError } from '@core/errors/app-error';
 import { withRetryPolicy } from '@core/http/http-context';
-import { Observable, catchError, of, throwError } from 'rxjs';
+import { type Observable, catchError, of, throwError } from 'rxjs';
 import type { ScrobbleBatchResult, ScrobblePayload, TrackMetadata, TrackSuggestion } from '../domain/scrobble.models';
 import { ScrobbleRepository, TrackCatalogRepository } from '../domain/scrobble.repository';
 

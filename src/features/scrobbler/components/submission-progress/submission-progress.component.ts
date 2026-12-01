@@ -19,9 +19,7 @@ import type { SubmissionPhase, SubmissionProgress } from '../../application/scro
         }
       </p>
       @if (phase() === 'submitting') {
-        <button mat-button type="button" (click)="cancel.emit()">
-          <mat-icon>stop_circle</mat-icon> Cancelar
-        </button>
+        <button mat-button type="button" (click)="cancel.emit()"><mat-icon>stop_circle</mat-icon> Cancelar</button>
       }
     </div>
 
@@ -45,17 +43,65 @@ import type { SubmissionPhase, SubmissionProgress } from '../../application/scro
     }
   `,
   styles: `
-    :host { display: block; padding: 16px; border-radius: 16px; background: var(--mat-sys-surface-container-high); }
-    .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; min-height: 40px; }
-    .title { margin: 0; font: var(--mat-sys-title-small); }
-    mat-progress-bar { border-radius: 999px; overflow: hidden; }
-    .stats { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 0; padding: 0; font: var(--mat-sys-label-large); }
-    .stats li { display: inline-flex; align-items: center; gap: 6px; color: var(--mat-sys-on-surface-variant); }
-    .stats mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .ok { color: var(--vs-success) !important; }
-    .warn { color: var(--vs-warning) !important; }
-    .bad { color: var(--mat-sys-error) !important; }
-    .halt { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; color: var(--vs-warning); font: var(--mat-sys-body-medium); }
+    :host {
+      display: block;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--mat-sys-surface-container-high);
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      min-height: 40px;
+    }
+    .title {
+      margin: 0;
+      font: var(--mat-sys-title-small);
+    }
+    mat-progress-bar {
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .stats {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin: 12px 0 0;
+      padding: 0;
+      font: var(--mat-sys-label-large);
+    }
+    .stats li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .stats mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+    .ok {
+      color: var(--vs-success) !important;
+    }
+    .warn {
+      color: var(--vs-warning) !important;
+    }
+    .bad {
+      color: var(--mat-sys-error) !important;
+    }
+    .halt {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0 0;
+      color: var(--vs-warning);
+      font: var(--mat-sys-body-medium);
+    }
   `,
 })
 export class SubmissionProgressComponent {

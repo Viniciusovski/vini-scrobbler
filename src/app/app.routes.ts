@@ -21,6 +21,11 @@ export const routes: Routes = [
         loadComponent: () => import('@features/scrobbler/pages/scrobbler.page').then((m) => m.ScrobblerPage),
       },
       {
+        path: 'spotify',
+        title: 'Spotify Playlist Scrobbler · vini_scrobbler',
+        loadComponent: () => import('@features/spotify-playlist/pages/spotify-playlist.page').then((m) => m.SpotifyPlaylistPage),
+      },
+      {
         path: 'history',
         title: 'Histórico · vini_scrobbler',
         loadComponent: () => import('@features/history/pages/history.page').then((m) => m.HistoryPage),

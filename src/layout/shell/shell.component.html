@@ -1,19 +1,23 @@
 <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
 
 <mat-toolbar class="toolbar">
+  @if (compact()) {
+    <button
+      mat-icon-button
+      type="button"
+      class="menu-toggle"
+      (click)="toggleDrawer()"
+      [attr.aria-expanded]="drawerOpen()"
+      aria-controls="side-menu"
+      aria-label="Abrir menu"
+    >
+      <mat-icon>{{ drawerOpen() ? 'menu_open' : 'menu' }}</mat-icon>
+    </button>
+  }
   <a routerLink="/scrobble" class="brand" aria-label="vini_scrobbler — início">
     <span class="logo" aria-hidden="true"><mat-icon>graphic_eq</mat-icon></span>
     <span class="name">vini<span>_scrobbler</span></span>
   </a>
-
-  <nav class="nav" aria-label="Principal">
-    @for (item of nav; track item.path) {
-      <a mat-button [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <mat-icon>{{ item.icon }}</mat-icon>
-        <span class="label">{{ item.label }}</span>
-      </a>
-    }
-  </nav>
 
   <span class="spacer"></span>
 
@@ -44,21 +48,43 @@
         }
       </div>
       @if (user.profileUrl) {
-        <a mat-menu-item [href]="user.profileUrl" target="_blank" rel="noopener noreferrer">
-          <mat-icon>open_in_new</mat-icon> Perfil no Last.fm
-        </a>
+        <a mat-menu-item [href]="user.profileUrl" target="_blank" rel="noopener noreferrer"> <mat-icon>open_in_new</mat-icon> Perfil no Last.fm </a>
       }
-      <button mat-menu-item type="button" (click)="logout()">
-        <mat-icon>logout</mat-icon> Sair
-      </button>
+      <button mat-menu-item type="button" (click)="logout()"><mat-icon>logout</mat-icon> Sair</button>
     </mat-menu>
   }
 </mat-toolbar>
 
-<main id="main-content" class="content" tabindex="-1">
-  <router-outlet />
-</main>
+<mat-sidenav-container class="container">
+  <mat-sidenav
+    id="side-menu"
+    class="sidenav"
+    [mode]="compact() ? 'over' : 'side'"
+    [opened]="sidenavOpened()"
+    (closedStart)="drawerOpen.set(false)"
+    [fixedInViewport]="compact()"
+    [fixedTopGap]="64"
+  >
+    <nav aria-label="Principal">
+      <mat-nav-list>
+        @for (item of nav; track item.path) {
+          <a mat-list-item [routerLink]="item.path" routerLinkActive="active" #rla="routerLinkActive" [activated]="rla.isActive" ariaCurrentWhenActive="page">
+            <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
+            <span matListItemTitle>{{ item.label }}</span>
+            <span matListItemLine class="hint">{{ item.hint }}</span>
+          </a>
+        }
+      </mat-nav-list>
+    </nav>
+    <p class="sidenav-footer">Dados enviados diretamente às APIs do Last.fm e do Spotify.</p>
+  </mat-sidenav>
 
-<footer class="footer">
-  <span>vini_scrobbler · dados enviados diretamente à API do Last.fm</span>
-</footer>
+  <mat-sidenav-content class="main">
+    <main id="main-content" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+    <footer class="footer">
+      <span>vini_scrobbler · scrobbles enviados diretamente à API do Last.fm</span>
+    </footer>
+  </mat-sidenav-content>
+</mat-sidenav-container>

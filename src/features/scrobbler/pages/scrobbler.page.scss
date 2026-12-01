@@ -1,10 +1,19 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
 .page-header {
   margin-bottom: 24px;
 
-  h1 { margin: 0; font: var(--mat-sys-headline-medium); }
-  .subtitle { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); max-width: 70ch; }
+  h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-medium);
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    color: var(--mat-sys-on-surface-variant);
+    max-width: 70ch;
+  }
 }
 
 .layout {
@@ -34,9 +43,20 @@
   justify-content: space-between;
   gap: 12px;
 
-  h2 { margin: 0; font: var(--mat-sys-title-medium); }
-  .muted { margin: 2px 0 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-  .tools { display: flex; align-items: center; gap: 4px; }
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+  .muted {
+    margin: 2px 0 0;
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
 }
 
 .issues {
@@ -48,25 +68,50 @@
   display: grid;
   gap: 8px;
 
-  li { display: flex; gap: 8px; align-items: flex-start; font: var(--mat-sys-body-medium); }
-  li mat-icon { color: var(--vs-warning); flex: none; }
-  li.error mat-icon { color: var(--mat-sys-error); }
-  .dismiss { justify-content: flex-end; }
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font: var(--mat-sys-body-medium);
+  }
+  li mat-icon {
+    color: var(--vs-warning);
+    flex: none;
+  }
+  li.error mat-icon {
+    color: var(--mat-sys-error);
+  }
+  .dismiss {
+    justify-content: flex-end;
+  }
 }
 
 .submit-bar {
   display: flex;
   justify-content: flex-end;
 
-  .submit { height: 52px; padding: 0 28px; font: var(--mat-sys-title-small); }
+  .submit {
+    height: 52px;
+    padding: 0 28px;
+    font: var(--mat-sys-title-small);
+  }
 }
 
 @media (max-width: 959px) {
-  .layout { grid-template-columns: 1fr; }
-  .preview { position: static; }
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .preview {
+    position: static;
+  }
 }
 
 @media (max-width: 599px) {
-  .card { padding: 16px; border-radius: 16px; }
-  .submit-bar .submit { width: 100%; }
+  .card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .submit-bar .submit {
+    width: 100%;
+  }
 }

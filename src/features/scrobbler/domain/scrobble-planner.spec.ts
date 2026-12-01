@@ -29,11 +29,11 @@ describe('ScrobblePlanner', () => {
   it('creates exactly N scrobbles spaced by the track duration (forward)', () => {
     const plan = planner.plan(request(), TEST_NOW);
     const start = toUnixSeconds(anchor);
-    expect(plan.valid).toBeTrue();
+    expect(plan.valid).toBe(true);
     expect(plan.issues).toEqual([]);
     expect(plan.items.map((i) => i.timestamp)).toEqual([0, 1, 2, 3, 4].map((i) => start + i * 388));
     expect(plan.items[0]!.artist).toBe('Metallica');
-    expect(plan.items.every((i) => i.status === 'pending')).toBeTrue();
+    expect(plan.items.every((i) => i.status === 'pending')).toBe(true);
     expect(new Set(plan.items.map((i) => i.id)).size).toBe(5);
   });
 
@@ -55,7 +55,7 @@ describe('ScrobblePlanner', () => {
 
   it('rejects plans that would end in the future', () => {
     const plan = planner.plan(request({ anchor: new Date(2025, 0, 10, 11, 50), quantity: 5 }), TEST_NOW);
-    expect(plan.valid).toBeFalse();
+    expect(plan.valid).toBe(false);
     expect(plan.items).toEqual([]);
     expect(plan.issues[0]!.code).toBe('future');
     expect(plan.issues[0]!.message).toContain('Terminando em');
@@ -68,7 +68,7 @@ describe('ScrobblePlanner', () => {
 
   it('rejects invalid quantities', () => {
     expect(planner.plan(request({ quantity: 0 }), TEST_NOW).issues[0]!.code).toBe('quantity');
-    expect(planner.plan(request({ quantity: 10_000 }), TEST_NOW).valid).toBeFalse();
+    expect(planner.plan(request({ quantity: 10_000 }), TEST_NOW).valid).toBe(false);
   });
 
   it('rejects plans that overflow the queue', () => {
@@ -79,7 +79,7 @@ describe('ScrobblePlanner', () => {
 
   it('warns about scrobbles older than 14 days', () => {
     const plan = planner.plan(request({ anchor: new Date(2024, 11, 1, 10, 0) }), TEST_NOW);
-    expect(plan.valid).toBeTrue();
+    expect(plan.valid).toBe(true);
     expect(plan.issues.map((i) => i.code)).toContain('too-old');
   });
 
@@ -92,7 +92,7 @@ describe('ScrobblePlanner', () => {
     const queue = [makeItem({ id: 'a', timestamp: toUnixSeconds(TEST_NOW) - 60 })];
     expect(limited.plan(request({ quantity: 3 }), TEST_NOW, queue).issues.map((i) => i.code)).not.toContain('daily-limit');
     const plan = limited.plan(request({ quantity: 4 }), TEST_NOW, queue);
-    expect(plan.valid).toBeTrue();
+    expect(plan.valid).toBe(true);
     expect(plan.issues.map((i) => i.code)).toContain('daily-limit');
   });
 
@@ -107,6 +107,6 @@ describe('ScrobblePlanner', () => {
     const [item] = planner.plan(request({ quantity: 1, album: '  ' }), TEST_NOW).items;
     expect(item!.album).toBeNull();
     expect(toPayload(item!)).toEqual({ artist: 'Metallica', track: 'Nothing Else Matters', timestamp: item!.timestamp, duration: 388 });
-    expect(toPayload({ ...item!, album: 'A', albumArtist: 'B' })).toEqual(jasmine.objectContaining({ album: 'A', albumArtist: 'B' }));
+    expect(toPayload({ ...item!, album: 'A', albumArtist: 'B' })).toEqual(expect.objectContaining({ album: 'A', albumArtist: 'B' }));
   });
 });

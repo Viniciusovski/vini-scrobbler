@@ -8,7 +8,9 @@ import { HistoryFacade } from '@features/history/application/history.facade';
 import { HistoryPage } from '@features/history/pages/history.page';
 import { ScrobblerFacade } from '@features/scrobbler/application/scrobbler.facade';
 import { ScrobblerPage } from '@features/scrobbler/pages/scrobbler.page';
-import { ShellComponent } from '@layout/shell/shell.component';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { waitFor } from '@testing-library/angular';
+import { COMPACT_LAYOUT_QUERY, ShellComponent } from '@layout/shell/shell.component';
 import { ConfirmService } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { createLastFmMock, unavailableError, type LastFmMock } from '@testing/lastfm-api.mock';
 import { FakeNavigator, provideTestDefaults } from '@testing/test-providers';
@@ -17,21 +19,21 @@ import { App } from '../app/app';
 
 describe('pages', () => {
   let mock: LastFmMock;
-  let notifications: jasmine.SpyObj<NotificationService>;
-  let confirm: jasmine.SpyObj<ConfirmService>;
+  let notifications: jest.Mocked<NotificationService>;
+  let confirm: jest.Mocked<ConfirmService>;
   let navigator: FakeNavigator;
 
   const setup = async (signedIn = true) => {
     mock = createLastFmMock();
     if (!signedIn) mock.auth.user = null;
     navigator = new FakeNavigator();
-    notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['success', 'error', 'info']);
-    confirm = jasmine.createSpyObj<ConfirmService>('ConfirmService', ['confirm']);
-    confirm.confirm.and.returnValue(of(true));
+    notifications = { success: jest.fn(), error: jest.fn(), info: jest.fn() } as unknown as jest.Mocked<NotificationService>;
+    confirm = { confirm: jest.fn() } as unknown as jest.Mocked<ConfirmService>;
+    confirm.confirm.mockReturnValue(of(true));
     await TestBed.configureTestingModule({
       providers: [
         ...provideTestDefaults({ navigator }),
-        provideRouter([]),
+        provideRouter([{ path: '**', children: [] }]),
         provideNativeDateAdapter(),
         ...mock.providers,
         { provide: NotificationService, useValue: notifications },
@@ -53,7 +55,15 @@ describe('pages', () => {
 
   const queue = (quantity: number) =>
     TestBed.inject(ScrobblerFacade).addToQueue({
-      artist: 'Metallica', track: 'One', album: null, albumArtist: null, anchor: new Date(2025, 0, 9, 10), quantity, durationSeconds: 400, gapSeconds: 0, mode: 'forward',
+      artist: 'Metallica',
+      track: 'One',
+      album: null,
+      albumArtist: null,
+      anchor: new Date(2025, 0, 9, 10),
+      quantity,
+      durationSeconds: 400,
+      gapSeconds: 0,
+      mode: 'forward',
     });
 
   describe('LoginPage', () => {
@@ -66,7 +76,7 @@ describe('pages', () => {
       button(fixture, 'Conectar com Last.fm')!.click();
       await render(fixture);
       expect(navigator.visited).toEqual(['/api/auth/login?returnUrl=%2Fhistory']);
-      expect(button(fixture, 'Redirecionando')!.disabled).toBeTrue();
+      expect(button(fixture, 'Redirecionando')!.disabled).toBe(true);
     });
 
     it('explains known and unknown auth errors', async () => {
@@ -111,7 +121,17 @@ describe('pages', () => {
       const fixture = TestBed.createComponent(ScrobblerPage);
       await render(fixture);
       const page = fixture.componentInstance as unknown as { onQueued(r: unknown): void };
-      page.onQueued({ artist: 'A', track: 'B', album: null, albumArtist: null, anchor: new Date(2024, 11, 1), quantity: 2, durationSeconds: 200, gapSeconds: 0, mode: 'forward' });
+      page.onQueued({
+        artist: 'A',
+        track: 'B',
+        album: null,
+        albumArtist: null,
+        anchor: new Date(2024, 11, 1),
+        quantity: 2,
+        durationSeconds: 200,
+        gapSeconds: 0,
+        mode: 'forward',
+      });
       await render(fixture);
       expect(notifications.success).toHaveBeenCalledWith('2 scrobble(s) adicionados à prévia.');
       expect(fixture.nativeElement.querySelector('.issues').textContent).toContain('14 dias');
@@ -121,14 +141,13 @@ describe('pages', () => {
     });
 
     it('reports partial failures and offers to resend', async () => {
-      mock.scrobbles.failNext(unavailableError());
+      mock.scrobbles.failNext(unavailableError()).failNext(unavailableError()).failNext(unavailableError());
       const fixture = TestBed.createComponent(ScrobblerPage);
       queue(2);
       await render(fixture);
       button(fixture, 'Enviar')!.click();
-      await new Promise((r) => setTimeout(r, 10));
+      await waitFor(() => expect(notifications.error).toHaveBeenCalled());
       await render(fixture);
-      expect(notifications.error).toHaveBeenCalled();
       expect(button(fixture, 'Reenviar 2 com falha')).toBeTruthy();
     });
 
@@ -156,11 +175,20 @@ describe('pages', () => {
 
     it('shows an empty state, then entries with totals', async () => {
       const fixture = TestBed.createComponent(HistoryPage);
+      TestBed.tick();
+      await TestBed.inject(HistoryFacade).whenLoaded();
       await render(fixture);
       expect(fixture.nativeElement.textContent).toContain('Nenhum envio ainda');
 
       TestBed.inject(HistoryFacade).record({
-        total: 3, accepted: 2, ignored: 1, failed: 0, notSent: 0, haltReason: 'Limite diário',
+        source: 'spotify-playlist',
+        label: 'Minha playlist · 3 música(s) × 1',
+        total: 3,
+        accepted: 2,
+        ignored: 1,
+        failed: 0,
+        notSent: 0,
+        haltReason: 'Limite diário',
         items: [
           { artist: 'Metallica', track: 'One', album: null, timestamp: 1_736_000_000, status: 'accepted', message: null },
           { artist: 'Metallica', track: 'Two', album: null, timestamp: 1_736_000_400, status: 'ignored', message: 'Too old' },
@@ -172,26 +200,47 @@ describe('pages', () => {
       (fixture.nativeElement.querySelector('mat-expansion-panel-header') as HTMLElement).click();
       await render(fixture);
       expect(fixture.nativeElement.textContent).toContain('Too old');
-      expect(fixture.nativeElement.textContent).toContain('+1');
+      expect(fixture.nativeElement.textContent).toContain('Playlist do Spotify');
+      expect(fixture.nativeElement.textContent).toContain('Minha playlist');
 
       button(fixture, 'Remover registro')!.click();
       await render(fixture);
-      expect(TestBed.inject(HistoryFacade).isEmpty()).toBeTrue();
+      expect(TestBed.inject(HistoryFacade).isEmpty()).toBe(true);
     });
 
     it('clears everything after confirmation', async () => {
-      TestBed.inject(HistoryFacade).record({ total: 1, accepted: 1, ignored: 0, failed: 0, notSent: 0, haltReason: null, items: [] });
+      TestBed.inject(HistoryFacade).record({
+        source: 'manual',
+        label: null,
+        total: 1,
+        accepted: 1,
+        ignored: 0,
+        failed: 0,
+        notSent: 0,
+        haltReason: null,
+        items: [],
+      });
       const fixture = TestBed.createComponent(HistoryPage);
       await render(fixture);
       button(fixture, 'Limpar histórico')!.click();
       await render(fixture);
-      expect(TestBed.inject(HistoryFacade).isEmpty()).toBeTrue();
+      expect(TestBed.inject(HistoryFacade).isEmpty()).toBe(true);
 
-      confirm.confirm.and.returnValue(of(false));
-      TestBed.inject(HistoryFacade).record({ total: 1, accepted: 1, ignored: 0, failed: 0, notSent: 0, haltReason: null, items: [] });
+      confirm.confirm.mockReturnValue(of(false));
+      TestBed.inject(HistoryFacade).record({
+        source: 'manual',
+        label: null,
+        total: 1,
+        accepted: 1,
+        ignored: 0,
+        failed: 0,
+        notSent: 0,
+        haltReason: null,
+        items: [],
+      });
       await render(fixture);
       button(fixture, 'Limpar histórico')!.click();
-      expect(TestBed.inject(HistoryFacade).isEmpty()).toBeFalse();
+      expect(TestBed.inject(HistoryFacade).isEmpty()).toBe(false);
     });
   });
 
@@ -213,9 +262,34 @@ describe('pages', () => {
       expect(fixture.nativeElement.querySelector('button[aria-label="Ativar tema escuro"]')).toBeTruthy();
     });
 
+    it('lists the Spotify Playlist Scrobbler in the side menu', async () => {
+      const fixture = TestBed.createComponent(ShellComponent);
+      await render(fixture);
+      const links = Array.from<HTMLAnchorElement>(fixture.nativeElement.querySelectorAll('nav[aria-label="Principal"] a'));
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/scrobble', '/spotify', '/history']);
+      expect(links[1]!.textContent).toContain('Spotify Playlist Scrobbler');
+      // Wide layout: the menu is always visible and there is no hamburger.
+      expect(fixture.nativeElement.querySelector('.menu-toggle')).toBeNull();
+    });
+
+    it('turns the side menu into a drawer on small screens', async () => {
+      const breakpoints = TestBed.inject(BreakpointObserver);
+      jest.spyOn(breakpoints, 'observe').mockReturnValue(of({ matches: true, breakpoints: { [COMPACT_LAYOUT_QUERY]: true } }));
+      const fixture = TestBed.createComponent(ShellComponent);
+      await render(fixture);
+      const toggle = fixture.nativeElement.querySelector('.menu-toggle') as HTMLButtonElement;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      toggle.click();
+      await render(fixture);
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      await TestBed.inject(Router).navigateByUrl('/anything');
+      await render(fixture);
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('logs out from the user menu', async () => {
       const router = TestBed.inject(Router);
-      spyOn(router, 'navigate').and.resolveTo(true);
+      jest.spyOn(router, 'navigate').mockResolvedValue(true);
       const fixture = TestBed.createComponent(ShellComponent);
       await render(fixture);
       (fixture.nativeElement.querySelector('button.user') as HTMLButtonElement).click();

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { type Observable, Subject } from 'rxjs';
 
 /**
  * Decouples the HTTP layer (core) from the auth feature: interceptors announce that the

@@ -56,13 +56,31 @@ export class FakeLastFm {
           ? reply({ session: { name: 'vini', key: 'session-key-abc', subscriber: 0 } })
           : reply({ error: 14, message: 'Unauthorized Token - This token has not been authorized' }, 403);
       case 'user.getInfo':
-        return reply({ user: { name: params['user'], realname: 'Vini', url: `https://www.last.fm/user/${params['user']}`, playcount: '1234', image: [{ '#text': '', size: 'small' }, { '#text': 'https://img/large.png', size: 'large' }] } });
+        return reply({
+          user: {
+            name: params['user'],
+            realname: 'Vini',
+            url: `https://www.last.fm/user/${params['user']}`,
+            playcount: '1234',
+            image: [
+              { '#text': '', size: 'small' },
+              { '#text': 'https://img/large.png', size: 'large' },
+            ],
+          },
+        });
       case 'track.scrobble':
         return this.scrobble(params, reply);
       case 'track.getInfo':
         return params['track'] === 'Unknown'
           ? reply({ error: 6, message: 'Track not found' }, 400)
-          : reply({ track: { name: params['track'], duration: '388000', artist: { name: params['artist'] }, album: { title: 'Metallica', artist: params['artist'], image: [{ '#text': 'https://img/xl.png', size: 'extralarge' }] } } });
+          : reply({
+              track: {
+                name: params['track'],
+                duration: '388000',
+                artist: { name: params['artist'] },
+                album: { title: 'Metallica', artist: params['artist'], image: [{ '#text': 'https://img/xl.png', size: 'extralarge' }] },
+              },
+            });
       case 'track.search':
         return reply({ results: { trackmatches: { track: [{ name: 'Nothing Else Matters', artist: 'Metallica', listeners: '2000000', image: [] }] } } });
       default:
@@ -76,7 +94,9 @@ export class FakeLastFm {
       .sort()
       .map((k) => k + params[k])
       .join('');
-    return createHash('md5').update(base + this.sharedSecret, 'utf8').digest('hex');
+    return createHash('md5')
+      .update(base + this.sharedSecret, 'utf8')
+      .digest('hex');
   }
 
   private scrobble(params: Record<string, string>, reply: (body: unknown, status?: number) => Response): Response {

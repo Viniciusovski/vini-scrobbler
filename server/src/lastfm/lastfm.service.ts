@@ -1,10 +1,4 @@
-import type {
-  ScrobbleBatchResponseDto,
-  ScrobbleInputDto,
-  SessionUserDto,
-  TrackInfoDto,
-  TrackSuggestionDto,
-} from '../contracts/api.contracts.js';
+import type { ScrobbleBatchResponseDto, ScrobbleInputDto, SessionUserDto, TrackInfoDto, TrackSuggestionDto } from '../contracts/api.contracts.js';
 import type { LastFmClient } from './lastfm-client.js';
 import { LastFmApiError, LastFmErrorCode } from './lastfm-error.js';
 import { mapScrobbleResponse, mapTrackInfo, mapTrackSearch, mapUserInfo, toScrobbleParams } from './lastfm.mapper.js';

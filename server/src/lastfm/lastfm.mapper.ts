@@ -1,11 +1,4 @@
-import type {
-  IgnoredCode,
-  ScrobbleBatchResponseDto,
-  ScrobbleInputDto,
-  SessionUserDto,
-  TrackInfoDto,
-  TrackSuggestionDto,
-} from '../contracts/api.contracts.js';
+import type { IgnoredCode, ScrobbleBatchResponseDto, ScrobbleInputDto, SessionUserDto, TrackInfoDto, TrackSuggestionDto } from '../contracts/api.contracts.js';
 import type { LfmImage, LfmScrobbleResponse, LfmText, LfmTrackInfoResponse, LfmTrackSearchResponse, LfmUserInfoResponse } from './lastfm.types.js';
 
 const IGNORED_MESSAGES: Readonly<Record<IgnoredCode, string | null>> = {
@@ -74,7 +67,7 @@ export function mapScrobbleResponse(response: LfmScrobbleResponse, sent: readonl
       index,
       accepted: ignoredCode === 0,
       ignoredCode,
-      ignoredMessage: ignoredCode === 0 ? null : (entry.ignoredMessage?.['#text']?.trim() || IGNORED_MESSAGES[ignoredCode]),
+      ignoredMessage: ignoredCode === 0 ? null : entry.ignoredMessage?.['#text']?.trim() || IGNORED_MESSAGES[ignoredCode],
       artist: text(entry.artist) || input.artist,
       track: text(entry.track) || input.track,
       album: text(entry.album) || input.album || null,

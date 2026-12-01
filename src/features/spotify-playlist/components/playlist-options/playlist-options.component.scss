@@ -1,0 +1,93 @@
+:host {
+  display: block;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.mode {
+  width: 100%;
+  margin-bottom: 16px;
+
+  mat-button-toggle {
+    flex: 1;
+  }
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+}
+
+.summary {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container-high);
+
+  p {
+    margin: 0;
+  }
+  .total {
+    font: var(--mat-sys-title-medium);
+  }
+  .big {
+    font: var(--mat-sys-headline-small);
+    color: var(--mat-sys-primary);
+  }
+  .window {
+    margin-top: 4px;
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.issues {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  display: grid;
+  gap: 8px;
+  background: color-mix(in srgb, var(--vs-warning) 12%, transparent);
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  mat-icon {
+    color: var(--vs-warning);
+    flex: none;
+  }
+  .error mat-icon {
+    color: var(--mat-sys-error);
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  button {
+    height: 48px;
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 599px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .mode {
+    flex-direction: column;
+  }
+  .actions button {
+    width: 100%;
+  }
+}

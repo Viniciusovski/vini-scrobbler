@@ -1,6 +1,6 @@
 {
   "name": "vini-scrobbler",
-  "version": "0.0.0",
+  "version": "1.1.0",
   "scripts": {
     "ng": "ng",
     "start": "concurrently -k -n api,web -c magenta,cyan \"npm:start:api\" \"npm:start:web\"",
@@ -8,15 +8,22 @@
     "start:api": "tsx watch server/src/main.ts",
     "build": "ng build && npm run build:api",
     "build:api": "tsc -p server",
-    "test": "ng test",
-    "test:ci": "ng test --no-watch --code-coverage --browsers=ChromeHeadlessCI",
+    "start:prod": "node server/dist/main.js --production",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:ci": "jest --ci --coverage",
     "test:api": "node --import tsx --test \"server/test/**/*.spec.ts\"",
+    "test:api:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-exclude=\"server/test/**\" --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 \"server/test/**/*.spec.ts\"",
     "test:all": "npm run test:api && npm run test:ci",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p server --noEmit",
-    "start:prod": "node server/dist/main.js --production"
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit && tsc -p server --noEmit",
+    "verify": "npm run typecheck && npm run lint && npm run test:all && npm run build"
   },
   "prettier": {
-    "printWidth": 100,
+    "printWidth": 160,
     "singleQuote": true,
     "overrides": [
       {
@@ -29,37 +36,44 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/animations": "^20.3.35",
-    "@angular/cdk": "^20.2.14",
-    "@angular/common": "^20.3.0",
-    "@angular/compiler": "^20.3.0",
-    "@angular/core": "^20.3.0",
-    "@angular/forms": "^20.3.0",
-    "@angular/material": "^20.2.14",
-    "@angular/platform-browser": "^20.3.0",
-    "@angular/router": "^20.3.0",
+    "@angular/cdk": "^22.3.0",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/material": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
     "express": "^5.3.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular/build": "^20.3.43",
-    "@angular/cli": "^20.3.43",
-    "@angular/compiler-cli": "^20.3.0",
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
+    "@testing-library/angular": "^19.6.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/user-event": "^14.6.13",
     "@types/express": "^5.0.6",
-    "@types/jasmine": "~5.1.0",
+    "@types/jest": "^30.0.0",
     "@types/node": "^22.20.7",
+    "angular-eslint": "^22.8.0",
     "concurrently": "^10.0.7",
-    "jasmine-core": "~5.9.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.2.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.1.0",
+    "eslint": "^10.16.0",
+    "fake-indexeddb": "^6.2.8",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "jest-preset-angular": "^17.0.3",
+    "prettier": "^3.10.1",
+    "ts-jest": "^29.4.15",
     "tsx": "^4.23.15",
-    "typescript": "~5.9.2"
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   }
 }

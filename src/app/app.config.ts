@@ -24,17 +24,19 @@ import { ThemeService } from '@core/theme/theme.service';
 import { AuthFacade } from '@features/auth/application/auth.facade';
 import { HttpAuthRepository } from '@features/auth/data/http-auth.repository';
 import { AuthRepository } from '@features/auth/domain/auth.repository';
-import { LocalStorageHistoryRepository } from '@features/history/data/local-storage-history.repository';
+import { IndexedDbHistoryRepository } from '@features/history/data/indexed-db-history.repository';
 import { HistoryRepository } from '@features/history/domain/history.repository';
 import { HttpScrobbleRepository, HttpTrackCatalogRepository } from '@features/scrobbler/data/http-scrobble.repository';
 import { ScrobbleRepository, TrackCatalogRepository } from '@features/scrobbler/domain/scrobble.repository';
+import { HttpSpotifyRepository } from '@features/spotify-playlist/data/http-spotify.repository';
+import { SpotifyRepository } from '@features/spotify-playlist/domain/spotify.repository';
 import { routes } from './app.routes';
 
 registerLocaleData(localePt);
 
 /**
  * Composition root. Ports (abstract repositories) are bound to adapters here, so swapping
- * an implementation (e.g. IndexedDB history, a mock API) never touches feature code.
+ * an implementation (e.g. history storage, a mock API) never touches feature code.
  */
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -55,7 +57,9 @@ export const appConfig: ApplicationConfig = {
     { provide: AuthRepository, useClass: HttpAuthRepository },
     { provide: ScrobbleRepository, useClass: HttpScrobbleRepository },
     { provide: TrackCatalogRepository, useClass: HttpTrackCatalogRepository },
-    { provide: HistoryRepository, useClass: LocalStorageHistoryRepository },
+    { provide: SpotifyRepository, useClass: HttpSpotifyRepository },
+    // IndexedDB (large quota) with automatic localStorage fallback and migration.
+    { provide: HistoryRepository, useExisting: IndexedDbHistoryRepository },
 
     provideAppInitializer(() => {
       inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');

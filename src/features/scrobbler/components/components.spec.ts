@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { By } from '@angular/platform-browser';
@@ -46,7 +46,7 @@ describe('ScrobbleFormComponent', () => {
 
   it('renders every field with an accessible label', () => {
     const labels = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('mat-label')).map((l) => l.textContent?.trim());
-    expect(labels).toEqual(jasmine.arrayContaining(['Música', 'Artista', 'Álbum', 'Data', 'Hora', 'Quantidade de scrobbles', 'Duração da faixa']));
+    expect(labels).toEqual(expect.arrayContaining(['Música', 'Artista', 'Álbum', 'Data', 'Hora', 'Quantidade de scrobbles', 'Duração da faixa']));
   });
 
   it('does not emit and shows errors when required fields are missing', async () => {
@@ -65,7 +65,17 @@ describe('ScrobbleFormComponent', () => {
 
     expect(emitted.length).toBe(1);
     const request = emitted[0]!;
-    expect(request).toEqual(jasmine.objectContaining({ artist: 'Metallica', track: 'Nothing Else Matters', album: 'Metallica', quantity: 5, durationSeconds: 388, mode: 'forward', gapSeconds: 0 }));
+    expect(request).toEqual(
+      expect.objectContaining({
+        artist: 'Metallica',
+        track: 'Nothing Else Matters',
+        album: 'Metallica',
+        quantity: 5,
+        durationSeconds: 388,
+        mode: 'forward',
+        gapSeconds: 0,
+      }),
+    );
     expect(request.anchor.getDate()).toBe(TEST_NOW.getDate());
     expect(request.anchor.getHours()).toBe(11);
   });
@@ -128,10 +138,10 @@ describe('ScrobbleFormComponent', () => {
     fixture.componentRef.setInput('disabled', true);
     fixture.detectChanges();
     await fixture.whenStable();
-    expect((fixture.nativeElement.querySelector('input[formcontrolname=artist]') as HTMLInputElement).disabled).toBeTrue();
+    expect((fixture.nativeElement.querySelector('input[formcontrolname=artist]') as HTMLInputElement).disabled).toBe(true);
     fixture.componentRef.setInput('disabled', false);
     fixture.detectChanges();
-    expect((fixture.nativeElement.querySelector('input[formcontrolname=artist]') as HTMLInputElement).disabled).toBeFalse();
+    expect((fixture.nativeElement.querySelector('input[formcontrolname=artist]') as HTMLInputElement).disabled).toBe(false);
   });
 
   it('reports validation messages for numeric fields', async () => {
@@ -165,6 +175,7 @@ describe('ScrobbleFormComponent', () => {
 
 @Component({
   imports: [ScrobblePreviewComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<vs-scrobble-preview [items]="items()" [locked]="locked()" (remove)="removed.push($event)" />`,
 })
 class PreviewHost {
@@ -205,8 +216,8 @@ describe('ScrobblePreviewComponent', () => {
     expect(rows[1].textContent).toContain('Timeout');
     expect(rows[1].textContent).toContain('Falhou');
 
-    const removeButtons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>("button.remove");
-    expect(removeButtons[2]!.disabled).toBeTrue(); // sending
+    const removeButtons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button.remove');
+    expect(removeButtons[2]!.disabled).toBe(true); // sending
     expect(removeButtons[0]!.getAttribute('aria-label')).toContain('Remover scrobble 1');
     removeButtons[0]!.click();
     expect(fixture.componentInstance.removed).toEqual(['a']);
@@ -216,12 +227,13 @@ describe('ScrobblePreviewComponent', () => {
     fixture.componentInstance.items.set([makeItem()]);
     fixture.componentInstance.locked.set(true);
     await render();
-    expect((fixture.nativeElement.querySelector('button.remove') as HTMLButtonElement).disabled).toBeTrue();
+    expect((fixture.nativeElement.querySelector('button.remove') as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
 @Component({
   imports: [SubmissionProgressComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<vs-submission-progress [progress]="progress()" [phase]="phase()" [haltReason]="halt()" (cancel)="cancelled = true" />`,
 })
 class ProgressHost {
@@ -246,7 +258,7 @@ describe('SubmissionProgressComponent', () => {
     expect(text).toContain('6 restantes');
     expect(fixture.nativeElement.querySelector('[role=status]')).toBeTruthy();
     (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
-    expect(fixture.componentInstance.cancelled).toBeTrue();
+    expect(fixture.componentInstance.cancelled).toBe(true);
   });
 
   it('shows the final summary and halt reason', () => {

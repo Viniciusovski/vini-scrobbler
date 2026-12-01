@@ -1,9 +1,7 @@
 :host {
   display: block;
   min-height: 100dvh;
-  background:
-    radial-gradient(60rem 30rem at 50% -10%, color-mix(in srgb, var(--mat-sys-primary) 22%, transparent), transparent),
-    var(--mat-sys-surface);
+  background: radial-gradient(60rem 30rem at 50% -10%, color-mix(in srgb, var(--mat-sys-primary) 22%, transparent), transparent), var(--mat-sys-surface);
 }
 
 .login {
@@ -31,7 +29,11 @@
   color: var(--mat-sys-on-primary);
   box-shadow: 0 12px 40px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
 
-  mat-icon { font-size: 40px; width: 40px; height: 40px; }
+  mat-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+  }
 }
 
 h1 {
@@ -39,7 +41,9 @@ h1 {
   font: var(--mat-sys-display-medium);
   letter-spacing: -0.02em;
 
-  span { color: var(--mat-sys-primary); }
+  span {
+    color: var(--mat-sys-primary);
+  }
 }
 
 .lead {
@@ -90,7 +94,17 @@ h1 {
     border: 1px solid var(--mat-sys-outline-variant);
   }
 
-  mat-icon { color: var(--mat-sys-primary); flex: none; }
-  h2 { margin: 0 0 4px; font: var(--mat-sys-title-small); }
-  p { margin: 0; font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
+  mat-icon {
+    color: var(--mat-sys-primary);
+    flex: none;
+  }
+  h2 {
+    margin: 0 0 4px;
+    font: var(--mat-sys-title-small);
+  }
+  p {
+    margin: 0;
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
 }

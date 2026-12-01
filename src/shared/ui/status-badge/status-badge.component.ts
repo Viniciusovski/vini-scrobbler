@@ -32,11 +32,27 @@ const META: Readonly<Record<BadgeStatus, { label: string; icon: string }>> = {
       background: var(--mat-sys-surface-container-highest);
       color: var(--mat-sys-on-surface-variant);
     }
-    mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    :host([data-status='accepted']) { background: color-mix(in srgb, var(--vs-success) 18%, transparent); color: var(--vs-success); }
-    :host([data-status='ignored']) { background: color-mix(in srgb, var(--vs-warning) 18%, transparent); color: var(--vs-warning); }
-    :host([data-status='failed']) { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-    :host([data-status='sending']) { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+    mat-icon {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+    }
+    :host([data-status='accepted']) {
+      background: color-mix(in srgb, var(--vs-success) 18%, transparent);
+      color: var(--vs-success);
+    }
+    :host([data-status='ignored']) {
+      background: color-mix(in srgb, var(--vs-warning) 18%, transparent);
+      color: var(--vs-warning);
+    }
+    :host([data-status='failed']) {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+    :host([data-status='sending']) {
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+    }
   `,
 })
 export class StatusBadgeComponent {

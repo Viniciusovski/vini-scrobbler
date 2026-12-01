@@ -6,7 +6,7 @@ import { HistoryRepository } from '@features/history/domain/history.repository';
 import type { HistoryEntry } from '@features/history/domain/history.models';
 import type { ScrobbleBatchResult, ScrobbleItem, ScrobblePayload, TrackMetadata, TrackSuggestion } from '@features/scrobbler/domain/scrobble.models';
 import { ScrobbleRepository, TrackCatalogRepository } from '@features/scrobbler/domain/scrobble.repository';
-import { Observable, of, throwError } from 'rxjs';
+import { type Observable, of, throwError } from 'rxjs';
 
 /**
  * Mock of the Last.fm API as seen through the BFF contract.
@@ -29,7 +29,10 @@ export const LASTFM_FIXTURES = {
 };
 
 /** Builds the BFF answer for a batch: every item accepted unless `ignore` says otherwise. */
-export function batchResult(payload: readonly ScrobblePayload[], ignore: Readonly<Record<number, { code: 1 | 2 | 3 | 4 | 5; message: string }>> = {}): ScrobbleBatchResult {
+export function batchResult(
+  payload: readonly ScrobblePayload[],
+  ignore: Readonly<Record<number, { code: 1 | 2 | 3 | 4 | 5; message: string }>> = {},
+): ScrobbleBatchResult {
   const results = payload.map((p, index) => {
     const ignored = ignore[index];
     return {
@@ -110,13 +113,13 @@ export class FakeAuthRepository extends AuthRepository {
 
 export class InMemoryHistoryRepository extends HistoryRepository {
   readonly data = new Map<string, HistoryEntry[]>();
-  load(username: string): HistoryEntry[] {
+  async load(username: string): Promise<HistoryEntry[]> {
     return [...(this.data.get(username) ?? [])];
   }
-  save(username: string, entries: readonly HistoryEntry[]): void {
+  async save(username: string, entries: readonly HistoryEntry[]): Promise<void> {
     this.data.set(username, [...entries]);
   }
-  clear(username: string): void {
+  async clear(username: string): Promise<void> {
     this.data.delete(username);
   }
 }

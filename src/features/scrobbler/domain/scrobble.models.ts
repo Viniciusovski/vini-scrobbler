@@ -37,7 +37,19 @@ export interface ScrobbleItem {
   readonly corrected: boolean;
 }
 
-export type PlanIssueCode = 'future' | 'too-old' | 'quantity' | 'queue-full' | 'daily-limit' | 'overlap' | 'duplicate-timestamp';
+export type PlanIssueCode =
+  | 'future'
+  | 'too-old'
+  | 'quantity'
+  | 'queue-full'
+  | 'daily-limit'
+  | 'overlap'
+  | 'duplicate-timestamp'
+  | 'empty-selection'
+  | 'too-many-tracks'
+  | 'repetitions'
+  | 'short-tracks'
+  | 'anchor';
 
 export interface PlanIssue {
   readonly severity: 'error' | 'warning';

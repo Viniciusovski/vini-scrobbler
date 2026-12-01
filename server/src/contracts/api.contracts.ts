@@ -59,6 +59,85 @@ export interface TrackSuggestionDto {
   readonly imageUrl: string | null;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Spotify (read-only playlist access). Tokens never leave the BFF.
+// ---------------------------------------------------------------------------------------------
+
+export interface SpotifyProfileDto {
+  readonly id: string;
+  readonly displayName: string;
+  readonly imageUrl: string | null;
+  readonly profileUrl: string | null;
+}
+
+export interface SpotifyConnectionDto {
+  /** False when the server has no Spotify credentials (feature disabled). */
+  readonly configured: boolean;
+  readonly connected: boolean;
+  readonly profile: SpotifyProfileDto | null;
+}
+
+export interface SpotifyOwnerDto {
+  readonly id: string;
+  readonly displayName: string;
+}
+
+export interface SpotifyPlaylistSummaryDto {
+  readonly id: string;
+  readonly name: string;
+  readonly imageUrl: string | null;
+  readonly owner: SpotifyOwnerDto;
+  /** `null` when Spotify omits the count (playlists the user neither owns nor collaborates on). */
+  readonly trackCount: number | null;
+  readonly isOwner: boolean;
+  readonly collaborative: boolean;
+  readonly public: boolean | null;
+  readonly snapshotId: string;
+}
+
+export interface SpotifyPlaylistPageDto {
+  readonly items: readonly SpotifyPlaylistSummaryDto[];
+  readonly total: number;
+  readonly offset: number;
+  readonly limit: number;
+  /** Offset of the next page, or `null` on the last page. */
+  readonly nextOffset: number | null;
+}
+
+export interface SpotifyTrackDto {
+  /** 0-based position in the playlist. */
+  readonly position: number;
+  /** `null` for local files (they have no Spotify id). */
+  readonly id: string | null;
+  readonly name: string;
+  readonly artists: readonly string[];
+  readonly album: string | null;
+  readonly albumArtist: string | null;
+  readonly durationMs: number;
+  readonly imageUrl: string | null;
+  readonly isLocal: boolean;
+  readonly explicit: boolean;
+}
+
+export interface SpotifyPlaylistDetailsDto {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly imageUrl: string | null;
+  readonly externalUrl: string | null;
+  readonly owner: SpotifyOwnerDto;
+  readonly snapshotId: string;
+  /** Items in the playlist according to Spotify (tracks + episodes + unavailable). */
+  readonly totalItems: number;
+  /** Usable music tracks among the items that were read (at most `itemLimit`). */
+  readonly tracks: readonly SpotifyTrackDto[];
+  /** Maximum number of playlist items the BFF reads (business rule RN03). */
+  readonly itemLimit: number;
+  /** True when the playlist has more items than `itemLimit`. */
+  readonly truncated: boolean;
+  readonly skipped: { readonly episodes: number; readonly unavailable: number };
+}
+
 export interface ApiErrorDto {
   readonly error: {
     readonly code: string;

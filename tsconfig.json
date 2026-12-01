@@ -13,24 +13,12 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@core/*": [
-        "./src/core/*"
-      ],
-      "@shared/*": [
-        "./src/shared/*"
-      ],
-      "@features/*": [
-        "./src/features/*"
-      ],
-      "@layout/*": [
-        "./src/layout/*"
-      ],
-      "@env/*": [
-        "./src/environments/*"
-      ],
-      "@testing/*": [
-        "./src/testing/*"
-      ]
+      "@core/*": ["./src/core/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@features/*": ["./src/features/*"],
+      "@layout/*": ["./src/layout/*"],
+      "@env/*": ["./src/environments/*"],
+      "@testing/*": ["./src/testing/*"]
     },
     "noUncheckedIndexedAccess": true
   },

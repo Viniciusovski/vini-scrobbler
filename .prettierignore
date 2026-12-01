@@ -1,0 +1,8 @@
+dist
+server/dist
+coverage
+.angular
+node_modules
+package-lock.json
+public
+*.md

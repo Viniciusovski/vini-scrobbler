@@ -20,17 +20,28 @@ describe('core', () => {
 
     it('maps HTTP statuses to kinds', () => {
       const cases: [number, string][] = [
-        [0, 'network'], [400, 'validation'], [401, 'unauthorized'], [403, 'forbidden'], [404, 'not-found'],
-        [422, 'validation'], [429, 'rate-limited'], [502, 'unavailable'], [503, 'unavailable'], [500, 'server'], [418, 'unknown'],
+        [0, 'network'],
+        [400, 'validation'],
+        [401, 'unauthorized'],
+        [403, 'forbidden'],
+        [404, 'not-found'],
+        [422, 'validation'],
+        [429, 'rate-limited'],
+        [502, 'unavailable'],
+        [503, 'unavailable'],
+        [500, 'server'],
+        [418, 'unknown'],
       ];
-      for (const [status, kind] of cases) expect(toAppError(http(status)).kind).withContext(String(status)).toBe(kind);
+      for (const [status, kind] of cases) expect([status, toAppError(http(status)).kind]).toEqual([status, kind]);
     });
 
     it('uses the BFF error body when present', () => {
-      const error = toAppError(http(429, { error: { code: 'x', message: 'Calma!', lastfmCode: 29, retryable: true } }, new HttpHeaders({ 'Retry-After': '30' })));
+      const error = toAppError(
+        http(429, { error: { code: 'x', message: 'Calma!', lastfmCode: 29, retryable: true } }, new HttpHeaders({ 'Retry-After': '30' })),
+      );
       expect(error.message).toBe('Calma!');
       expect(error.lastfmCode).toBe(29);
-      expect(error.retryable).toBeTrue();
+      expect(error.retryable).toBe(true);
       expect(error.status).toBe(429);
       expect(error.options.retryAfterSeconds).toBe(30);
     });
@@ -47,7 +58,7 @@ describe('core', () => {
       expect(toAppError(new Error('boom')).message).toBe('boom');
       expect(toAppError('weird').kind).toBe('unknown');
       expect(new AppError('unknown', 'x').lastfmCode).toBeNull();
-      expect(new AppError('unknown', 'x').retryable).toBeFalse();
+      expect(new AppError('unknown', 'x').retryable).toBe(false);
     });
   });
 
@@ -55,7 +66,11 @@ describe('core', () => {
     it('filters by level and redacts sensitive keys', () => {
       const entries: LogEntry[] = [];
       TestBed.configureTestingModule({
-        providers: [provideZonelessChangeDetection(), { provide: LOG_LEVEL, useValue: 'info' }, { provide: LOG_SINKS, useValue: [{ write: (e: LogEntry) => entries.push(e) }] }],
+        providers: [
+          provideZonelessChangeDetection(),
+          { provide: LOG_LEVEL, useValue: 'info' },
+          { provide: LOG_SINKS, useValue: [{ write: (e: LogEntry) => entries.push(e) }] },
+        ],
       });
       const logger = TestBed.inject(Logger);
       logger.debug('hidden');
@@ -67,7 +82,7 @@ describe('core', () => {
     });
 
     it('writes to the console', () => {
-      const spy = spyOn(console, 'warn');
+      const spy = jest.spyOn(console, 'warn');
       new ConsoleLogSink().write({ level: 'warn', message: 'm', timestamp: '' });
       new ConsoleLogSink().write({ level: 'warn', message: 'm', context: { a: 1 }, timestamp: '' });
       expect(spy).toHaveBeenCalledWith('[vini_scrobbler] m');
@@ -87,7 +102,7 @@ describe('core', () => {
     });
 
     it('round-trips versioned, namespaced data', () => {
-      expect(storage.write('k', 1, [1, 2])).toBeTrue();
+      expect(storage.write('k', 1, [1, 2])).toBe(true);
       expect(store.getItem('vini_scrobbler:k')).toBe('{"v":1,"data":[1,2]}');
       expect(storage.read('k', 1, isNumberArray)).toEqual([1, 2]);
       storage.remove('k');
@@ -105,8 +120,10 @@ describe('core', () => {
     });
 
     it('reports write failures (quota exceeded)', () => {
-      spyOn(store, 'setItem').and.throwError('QuotaExceededError');
-      expect(storage.write('k', 1, [1])).toBeFalse();
+      jest.spyOn(store, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+      expect(storage.write('k', 1, [1])).toBe(false);
     });
   });
 
@@ -123,12 +140,16 @@ describe('core', () => {
   });
 
   describe('GlobalErrorHandler', () => {
-    let notifications: jasmine.SpyObj<NotificationService>;
+    let notifications: jest.Mocked<NotificationService>;
 
     beforeEach(() => {
-      notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error', 'success', 'info']);
+      notifications = { success: jest.fn(), error: jest.fn(), info: jest.fn() } as unknown as jest.Mocked<NotificationService>;
       TestBed.configureTestingModule({
-        providers: [...provideTestDefaults(), { provide: ErrorHandler, useClass: GlobalErrorHandler }, { provide: NotificationService, useValue: notifications }],
+        providers: [
+          ...provideTestDefaults(),
+          { provide: ErrorHandler, useClass: GlobalErrorHandler },
+          { provide: NotificationService, useValue: notifications },
+        ],
       });
     });
 
@@ -148,12 +169,12 @@ describe('core', () => {
     it('opens tone-specific snackbars', () => {
       TestBed.configureTestingModule({ providers: provideTestDefaults() });
       const snack = TestBed.inject(MatSnackBar);
-      const open = spyOn(snack, 'open');
+      const open = jest.spyOn(snack, 'open');
       const service = TestBed.inject(NotificationService);
       service.success('ok');
       service.info('i');
       service.error('bad');
-      expect(open.calls.allArgs().map(([, , config]) => config?.panelClass)).toEqual([['vs-snack--success'], ['vs-snack--info'], ['vs-snack--error']]);
+      expect(open.mock.calls.map(([, , config]) => config?.panelClass)).toEqual([['vs-snack--success'], ['vs-snack--info'], ['vs-snack--error']]);
     });
   });
 
@@ -164,10 +185,10 @@ describe('core', () => {
       const theme = TestBed.inject(ThemeService);
       TestBed.tick();
       expect(theme.mode()).toBe('dark');
-      expect(document.documentElement.classList.contains('vs-light')).toBeFalse();
+      expect(document.documentElement.classList.contains('vs-light')).toBe(false);
       theme.toggle();
       TestBed.tick();
-      expect(document.documentElement.classList.contains('vs-light')).toBeTrue();
+      expect(document.documentElement.classList.contains('vs-light')).toBe(true);
       expect(store.getItem('vini_scrobbler:theme')).toContain('light');
       theme.toggle();
       TestBed.tick();
@@ -187,7 +208,7 @@ describe('core', () => {
     });
 
     it('rejects impossible dates and defers other formats', () => {
-      expect(adapter.isValid(adapter.parse('31/02/2025', null)!)).toBeFalse();
+      expect(adapter.isValid(adapter.parse('31/02/2025', null)!)).toBe(false);
       expect(adapter.parse('', null)).toBeNull();
       expect(adapter.parse(1_700_000_000_000, null)).toEqual(new Date(1_700_000_000_000));
     });

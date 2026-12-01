@@ -1,0 +1,154 @@
+:host {
+  display: block;
+}
+
+.reference {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+
+  mat-form-field {
+    flex: 1;
+  }
+  button {
+    height: 56px;
+  }
+}
+
+.hint-error {
+  color: var(--mat-sys-error);
+}
+
+.library-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 12px;
+
+  h3 {
+    margin: 0;
+    font: var(--mat-sys-title-small);
+  }
+  .count {
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: 400;
+  }
+  .filter {
+    width: min(260px, 50%);
+  }
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-high);
+  }
+  &.active {
+    border-color: var(--mat-sys-primary);
+    background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+  }
+  &.skeleton {
+    cursor: default;
+  }
+
+  img,
+  .cover {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex: none;
+  }
+  .cover {
+    display: grid;
+    place-items: center;
+    background: var(--mat-sys-surface-container-highest);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .name {
+    font: var(--mat-sys-body-large);
+  }
+  .sub {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.lock {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.error,
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+@media (max-width: 599px) {
+  .reference {
+    flex-direction: column;
+    align-items: stretch;
+    button {
+      height: 48px;
+    }
+  }
+  .library-head {
+    flex-wrap: wrap;
+    .filter {
+      width: 100%;
+    }
+  }
+}

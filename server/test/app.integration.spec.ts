@@ -17,7 +17,12 @@ describe('BFF HTTP API', () => {
 
   before(async () => {
     fake = new FakeLastFm();
-    const config = loadConfig({ LASTFM_API_KEY: fake.apiKey, LASTFM_SHARED_SECRET: fake.sharedSecret, APP_BASE_URL: 'http://app.test', LASTFM_MAX_RPS: '1000' });
+    const config = loadConfig({
+      LASTFM_API_KEY: fake.apiKey,
+      LASTFM_SHARED_SECRET: fake.sharedSecret,
+      APP_BASE_URL: 'http://app.test',
+      LASTFM_MAX_RPS: '1000',
+    });
     const app = createApp({ config, logger: createLogger('error', () => undefined), fetchFn: fake.fetch, lastfmRetryBaseDelayMs: 1 });
     server = app.listen(0);
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
@@ -28,13 +33,19 @@ describe('BFF HTTP API', () => {
   beforeEach(() => fake.calls.splice(0));
 
   const cookieFrom = (res: Response, name: string): string | undefined =>
-    res.headers.getSetCookie().map((c) => c.split(';')[0]!).find((c) => c.startsWith(`${name}=`));
+    res.headers
+      .getSetCookie()
+      .map((c) => c.split(';')[0]!)
+      .find((c) => c.startsWith(`${name}=`));
 
   async function login(): Promise<string> {
     const start = await fetch(`${baseUrl}/api/auth/login?returnUrl=/history`, { redirect: 'manual' });
     const stateCookie = cookieFrom(start, 'vs_oauth_state')!;
     const cb = new URL(new URL(start.headers.get('location')!).searchParams.get('cb')!);
-    const callback = await fetch(`${baseUrl}/api/auth/callback?state=${cb.searchParams.get('state')}&token=good-token`, { redirect: 'manual', headers: { Cookie: stateCookie } });
+    const callback = await fetch(`${baseUrl}/api/auth/callback?state=${cb.searchParams.get('state')}&token=good-token`, {
+      redirect: 'manual',
+      headers: { Cookie: stateCookie },
+    });
     assert.equal(callback.headers.get('location'), 'http://app.test/history');
     return cookieFrom(callback, 'vs_session')!;
   }
@@ -89,10 +100,12 @@ describe('BFF HTTP API', () => {
     const res = await fetch(`${baseUrl}/api/scrobbles`, {
       method: 'POST',
       headers: { ...headers, Cookie: session },
-      body: JSON.stringify({ scrobbles: [
-        { artist: 'Metallica', track: 'Nothing Else Matters', album: 'Metallica', timestamp: now - 600, duration: 388 },
-        { artist: 'Metallica', track: 'Nothing Else Matters', album: 'Metallica', timestamp: 1_050_000_000, duration: 388 },
-      ] }),
+      body: JSON.stringify({
+        scrobbles: [
+          { artist: 'Metallica', track: 'Nothing Else Matters', album: 'Metallica', timestamp: now - 600, duration: 388 },
+          { artist: 'Metallica', track: 'Nothing Else Matters', album: 'Metallica', timestamp: 1_050_000_000, duration: 388 },
+        ],
+      }),
     });
     assert.equal(res.status, 200);
     const body = (await res.json()) as { accepted: number; ignored: number; results: { accepted: boolean; ignoredCode: number }[] };
@@ -136,7 +149,14 @@ describe('BFF HTTP API', () => {
   it('looks up track info and search suggestions', async () => {
     const session = await login();
     const info = await fetch(`${baseUrl}/api/tracks/info?artist=Metallica&track=One`, { headers: { Cookie: session } });
-    assert.deepEqual(await info.json(), { artist: 'Metallica', track: 'One', album: 'Metallica', albumArtist: 'Metallica', durationSeconds: 388, imageUrl: 'https://img/xl.png' });
+    assert.deepEqual(await info.json(), {
+      artist: 'Metallica',
+      track: 'One',
+      album: 'Metallica',
+      albumArtist: 'Metallica',
+      durationSeconds: 388,
+      imageUrl: 'https://img/xl.png',
+    });
     const missing = await fetch(`${baseUrl}/api/tracks/info?artist=Metallica&track=Unknown`, { headers: { Cookie: session } });
     assert.equal(missing.status, 404);
     const search = await fetch(`${baseUrl}/api/tracks/search?q=nothing`, { headers: { Cookie: session } });

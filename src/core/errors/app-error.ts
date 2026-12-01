@@ -12,6 +12,8 @@ export class AppError extends Error {
     message: string,
     readonly options: {
       readonly status?: number;
+      /** Machine-readable code from the BFF error body (e.g. `spotify_playlist_forbidden`). */
+      readonly code?: string | null;
       readonly lastfmCode?: number | null;
       readonly retryable?: boolean;
       readonly retryAfterSeconds?: number | null;
@@ -24,6 +26,19 @@ export class AppError extends Error {
 
   get status(): number | undefined {
     return this.options.status;
+  }
+
+  get code(): string | null {
+    return this.options.code ?? null;
+  }
+
+  get retryAfterSeconds(): number | null {
+    return this.options.retryAfterSeconds ?? null;
+  }
+
+  /** Spotify failures must never be mistaken for an expired Last.fm session. */
+  get isSpotify(): boolean {
+    return this.code?.startsWith('spotify_') ?? false;
   }
 
   get lastfmCode(): number | null {
@@ -46,7 +61,7 @@ const DEFAULT_MESSAGES: Readonly<Record<AppErrorKind, string>> = {
   validation: 'Dados inválidos.',
   'not-found': 'Recurso não encontrado.',
   'rate-limited': 'Muitas requisições. Aguarde alguns instantes.',
-  unavailable: 'O Last.fm está temporariamente indisponível.',
+  unavailable: 'O serviço está temporariamente indisponível. Tente novamente em instantes.',
   server: 'Erro inesperado no servidor.',
   unknown: 'Ocorreu um erro inesperado.',
 };
@@ -79,6 +94,7 @@ export function toAppError(error: unknown): AppError {
     const apiError = typeof body === 'object' && body !== null ? body.error : undefined;
     return new AppError(kind, apiError?.message || DEFAULT_MESSAGES[kind], {
       status: error.status,
+      code: apiError?.code ?? null,
       lastfmCode: apiError?.lastfmCode ?? null,
       retryable: apiError?.retryable ?? (kind === 'network' || kind === 'rate-limited' || kind === 'unavailable'),
       retryAfterSeconds: parseRetryAfter(error.headers?.get('Retry-After') ?? null),

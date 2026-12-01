@@ -14,7 +14,7 @@ describe('shared', () => {
     it('chunks arrays', () => {
       expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
       expect(chunk([], 50)).toEqual([]);
-      expect(() => chunk([1], 0)).toThrowError(RangeError);
+      expect(() => chunk([1], 0)).toThrow(RangeError);
     });
 
     it('formats and parses durations', () => {
@@ -69,14 +69,14 @@ describe('shared', () => {
 
     it('ConfirmService resolves the dialog choice', async () => {
       const dialog = TestBed.inject(MatDialog);
-      const open = spyOn(dialog, 'open').and.returnValues(
-        { afterClosed: () => of(true) } as ReturnType<MatDialog['open']>,
-        { afterClosed: () => of(undefined) } as ReturnType<MatDialog['open']>,
-      );
+      const open = jest
+        .spyOn(dialog, 'open')
+        .mockReturnValueOnce({ afterClosed: () => of(true) } as ReturnType<MatDialog['open']>)
+        .mockReturnValueOnce({ afterClosed: () => of(undefined) } as ReturnType<MatDialog['open']>);
       const service = TestBed.inject(ConfirmService);
-      expect(await firstValueFrom(service.confirm({ title: 't', message: 'm' }))).toBeTrue();
-      expect(await firstValueFrom(service.confirm({ title: 't', message: 'm' }))).toBeFalse();
-      expect(open.calls.first().args[0]).toBe(ConfirmDialogComponent);
+      expect(await firstValueFrom(service.confirm({ title: 't', message: 'm' }))).toBe(true);
+      expect(await firstValueFrom(service.confirm({ title: 't', message: 'm' }))).toBe(false);
+      expect(open.mock.calls[0]?.[0]).toBe(ConfirmDialogComponent);
     });
 
     it('ConfirmDialog renders its data', async () => {

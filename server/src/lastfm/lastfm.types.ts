@@ -44,7 +44,9 @@ export interface LfmTrackInfoResponse {
 export interface LfmTrackSearchResponse {
   readonly results: {
     readonly trackmatches: {
-      readonly track: readonly { readonly name: string; readonly artist: string; readonly listeners?: string; readonly image?: readonly LfmImage[] }[] | { readonly name: string; readonly artist: string; readonly listeners?: string; readonly image?: readonly LfmImage[] };
+      readonly track:
+        | readonly { readonly name: string; readonly artist: string; readonly listeners?: string; readonly image?: readonly LfmImage[] }[]
+        | { readonly name: string; readonly artist: string; readonly listeners?: string; readonly image?: readonly LfmImage[] };
     };
   };
 }

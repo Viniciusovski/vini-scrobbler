@@ -1,4 +1,4 @@
-import { ErrorHandler, Injectable, inject } from '@angular/core';
+import { type ErrorHandler, Injectable, inject } from '@angular/core';
 import { Logger } from '@core/logging/logger.service';
 import { NotificationService } from '@core/notifications/notification.service';
 import { toAppError } from './app-error';

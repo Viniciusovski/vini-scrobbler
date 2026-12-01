@@ -1,0 +1,11 @@
+/* Transpile-only settings for ts-jest (CommonJS output). Types are checked by tsconfig.spec.json. */
+{
+  "extends": "./tsconfig.spec.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "node10",
+    "ignoreDeprecations": "6.0",
+    "esModuleInterop": true,
+    "isolatedModules": true
+  }
+}

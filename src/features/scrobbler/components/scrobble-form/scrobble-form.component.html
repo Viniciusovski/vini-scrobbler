@@ -26,14 +26,18 @@
           </mat-option>
         }
       </mat-autocomplete>
-      @if (errorFor('track'); as e) { <mat-error>{{ e }}</mat-error> }
+      @if (errorFor('track'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
       <mat-label>Artista</mat-label>
       <input matInput formControlName="artist" autocomplete="off" required />
       <mat-icon matIconPrefix aria-hidden="true">person</mat-icon>
-      @if (errorFor('artist'); as e) { <mat-error>{{ e }}</mat-error> }
+      @if (errorFor('artist'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -47,12 +51,8 @@
   <h2 class="section">Quando e quantas vezes</h2>
 
   <mat-button-toggle-group formControlName="mode" aria-label="Modo de distribuição dos horários" class="mode">
-    <mat-button-toggle value="forward">
-      <mat-icon aria-hidden="true">east</mat-icon> Começando em
-    </mat-button-toggle>
-    <mat-button-toggle value="backward">
-      <mat-icon aria-hidden="true">west</mat-icon> Terminando em
-    </mat-button-toggle>
+    <mat-button-toggle value="forward"> <mat-icon aria-hidden="true">east</mat-icon> Começando em </mat-button-toggle>
+    <mat-button-toggle value="backward"> <mat-icon aria-hidden="true">west</mat-icon> Terminando em </mat-button-toggle>
   </mat-button-toggle-group>
 
   <div class="grid">
@@ -62,7 +62,9 @@
       <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
       <mat-datepicker #datePicker />
       <mat-hint>dd/mm/aaaa</mat-hint>
-      @if (errorFor('date'); as e) { <mat-error>{{ e }}</mat-error> }
+      @if (errorFor('date'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -70,7 +72,9 @@
       <input matInput [matTimepicker]="timePicker" formControlName="time" required />
       <mat-timepicker-toggle matIconSuffix [for]="timePicker" />
       <mat-timepicker #timePicker interval="15m" />
-      @if (errorFor('time'); as e) { <mat-error>{{ e }}</mat-error> }
+      @if (errorFor('time'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -78,7 +82,9 @@
       <input matInput type="number" inputmode="numeric" formControlName="quantity" min="1" [max]="rules.maxQuantityPerTrack" required />
       <mat-icon matIconPrefix aria-hidden="true">repeat</mat-icon>
       <mat-hint>Máx. {{ rules.maxQuantityPerTrack }}</mat-hint>
-      @if (errorFor('quantity'); as e) { <mat-error>{{ e }}</mat-error> }
+      @if (errorFor('quantity'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -86,14 +92,18 @@
       <input matInput formControlName="duration" (input)="onDurationInput()" inputmode="numeric" required />
       <mat-icon matIconPrefix aria-hidden="true">timer</mat-icon>
       <mat-hint>m:ss — preenchida pelo Last.fm</mat-hint>
-      @if (errorFor('duration'); as e) { <mat-error>{{ e }}</mat-error> }
+      @if (errorFor('duration'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
       <mat-label>Intervalo entre execuções (s)</mat-label>
       <input matInput type="number" inputmode="numeric" formControlName="gapSeconds" min="0" max="3600" />
       <mat-icon matIconPrefix aria-hidden="true">more_time</mat-icon>
-      @if (errorFor('gapSeconds'); as e) { <mat-error>{{ e }}</mat-error> }
+      @if (errorFor('gapSeconds'); as e) {
+        <mat-error>{{ e }}</mat-error>
+      }
     </mat-form-field>
 
     <div class="now">
@@ -107,8 +117,7 @@
     <p class="summary" aria-live="polite">
       <mat-icon aria-hidden="true">info</mat-icon>
       <span>
-        <strong>{{ w.quantity }}</strong> scrobbles de
-        <strong>{{ w.start | date: 'dd/MM/yy HH:mm' }}</strong> a
+        <strong>{{ w.quantity }}</strong> scrobbles de <strong>{{ w.start | date: 'dd/MM/yy HH:mm' }}</strong> a
         <strong>{{ w.end | date: 'dd/MM/yy HH:mm' }}</strong>
         ({{ w.span | duration }})
       </span>

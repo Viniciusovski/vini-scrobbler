@@ -18,24 +18,24 @@ describe('auth feature', () => {
     let mock: LastFmMock;
     let navigator: FakeNavigator;
     let router: Router;
-    let notifications: jasmine.SpyObj<NotificationService>;
+    let notifications: jest.Mocked<NotificationService>;
 
     beforeEach(() => {
       mock = createLastFmMock();
       navigator = new FakeNavigator();
-      notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error', 'success', 'info']);
+      notifications = { success: jest.fn(), error: jest.fn(), info: jest.fn() } as unknown as jest.Mocked<NotificationService>;
       TestBed.configureTestingModule({
         providers: [...provideTestDefaults({ navigator }), provideRouter([]), ...mock.providers, { provide: NotificationService, useValue: notifications }],
       });
       facade = TestBed.inject(AuthFacade);
       router = TestBed.inject(Router);
-      spyOn(router, 'navigate').and.resolveTo(true);
+      jest.spyOn(router, 'navigate').mockResolvedValue(true);
     });
 
     it('starts unknown and becomes authenticated after init', async () => {
       expect(facade.status()).toBe('unknown');
       await facade.init();
-      expect(facade.isAuthenticated()).toBeTrue();
+      expect(facade.isAuthenticated()).toBe(true);
       expect(facade.user()).toEqual(LASTFM_FIXTURES.user);
       expect(facade.displayName()).toBe('Vinicius');
     });
@@ -68,7 +68,7 @@ describe('auth feature', () => {
 
     it('logs out and goes to /login even if the request fails', async () => {
       await facade.init();
-      spyOn(mock.auth, 'logout').and.returnValue(throwError(() => new AppError('network', 'offline')));
+      jest.spyOn(mock.auth, 'logout').mockReturnValue(throwError(() => new AppError('network', 'offline')));
       await facade.logout();
       expect(facade.status()).toBe('anonymous');
       expect(router.navigate).toHaveBeenCalledWith(['/login']);
@@ -78,16 +78,16 @@ describe('auth feature', () => {
       await facade.init();
       await facade.logout();
       expect(mock.auth.logoutCalls).toBe(1);
-      expect(facade.isAuthenticated()).toBeFalse();
+      expect(facade.isAuthenticated()).toBe(false);
       expect(router.navigate).toHaveBeenCalledWith(['/login']);
     });
 
     it('reacts to session expiry broadcast by the HTTP layer', async () => {
       await facade.init();
       TestBed.inject(SessionEvents).notifyExpired();
-      expect(facade.isAuthenticated()).toBeFalse();
+      expect(facade.isAuthenticated()).toBe(false);
       expect(notifications.error).toHaveBeenCalled();
-      expect(router.navigate).toHaveBeenCalledWith(['/login'], jasmine.objectContaining({ queryParams: jasmine.any(Object) }));
+      expect(router.navigate).toHaveBeenCalledWith(['/login'], expect.objectContaining({ queryParams: expect.any(Object) }));
 
       // A second notification while already anonymous is ignored.
       TestBed.inject(SessionEvents).notifyExpired();
@@ -110,7 +110,7 @@ describe('auth feature', () => {
     it('returns the current user', async () => {
       const result = firstValueFrom(repo.getCurrentUser());
       const req = http.expectOne('/api/auth/me');
-      expect(req.request.withCredentials).toBeTrue();
+      expect(req.request.withCredentials).toBe(true);
       req.flush(LASTFM_FIXTURES.user);
       expect(await result).toEqual(LASTFM_FIXTURES.user);
     });
@@ -122,7 +122,7 @@ describe('auth feature', () => {
 
       const broken = firstValueFrom(repo.getCurrentUser());
       http.expectOne('/api/auth/me').flush(bffError('internal_error', 'boom'), { status: 500, statusText: 'Error' });
-      await expectAsync(broken).toBeRejectedWithError(AppError);
+      await expect(broken).rejects.toBeInstanceOf(AppError);
     });
 
     it('logs out via POST', async () => {
@@ -153,12 +153,12 @@ describe('auth feature', () => {
       mock.auth.user = null;
       await TestBed.inject(AuthFacade).init();
       expect(TestBed.inject(Router).serializeUrl(run(authGuard) as UrlTree)).toBe('/login?returnUrl=%2Fhistory');
-      expect(run(anonymousGuard)).toBeTrue();
+      expect(run(anonymousGuard)).toBe(true);
     });
 
     it('anonymousGuard sends signed-in users to /scrobble', async () => {
       await TestBed.inject(AuthFacade).init();
-      expect(run(authGuard)).toBeTrue();
+      expect(run(authGuard)).toBe(true);
       expect(TestBed.inject(Router).serializeUrl(run(anonymousGuard) as UrlTree)).toBe('/scrobble');
     });
   });

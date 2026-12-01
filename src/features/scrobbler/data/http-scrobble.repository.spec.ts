@@ -26,16 +26,16 @@ describe('HttpScrobbleRepository', () => {
     const req = http.expectOne('/api/scrobbles');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ scrobbles: payload });
-    expect(req.request.withCredentials).toBeTrue();
+    expect(req.request.withCredentials).toBe(true);
     expect(req.request.headers.get('X-Requested-With')).toBe('vini-scrobbler');
     req.flush(batchResult(payload));
     expect((await result).accepted).toBe(1);
   });
 
   it('rejects empty or oversized batches without calling the API', async () => {
-    await expectAsync(firstValueFrom(repo.submitBatch([]))).toBeRejectedWithError(AppError);
+    await expect(firstValueFrom(repo.submitBatch([]))).rejects.toBeInstanceOf(AppError);
     const tooMany = Array.from({ length: 51 }, () => payload[0]!);
-    await expectAsync(firstValueFrom(repo.submitBatch(tooMany))).toBeRejectedWithError(AppError);
+    await expect(firstValueFrom(repo.submitBatch(tooMany))).rejects.toBeInstanceOf(AppError);
   });
 
   it('retries a POST when the BFF marks the failure as retryable (Last.fm 29)', async () => {
@@ -75,7 +75,7 @@ describe('HttpScrobbleRepository', () => {
     it('propagates other errors', async () => {
       const result = firstValueFrom(catalog.getTrackInfo('x', 'y'));
       http.expectOne((r) => r.url === '/api/tracks/info').flush(bffError('internal_error', 'boom'), { status: 500, statusText: 'Error' });
-      await expectAsync(result).toBeRejectedWithError(AppError, 'boom');
+      await expect(result).rejects.toThrow(new AppError('unknown', 'boom'));
     });
 
     it('searches tracks', async () => {

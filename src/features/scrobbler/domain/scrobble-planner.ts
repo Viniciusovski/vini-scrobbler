@@ -49,7 +49,9 @@ export class ScrobblePlanner {
         code: 'future',
         message:
           `O último scrobble ficaria em ${fmt(last)}, no futuro. ` +
-          (request.mode === 'forward' ? 'Escolha um horário inicial anterior, reduza a quantidade ou use "Terminando em".' : 'Escolha um horário final anterior.'),
+          (request.mode === 'forward'
+            ? 'Escolha um horário inicial anterior, reduza a quantidade ou use "Terminando em".'
+            : 'Escolha um horário final anterior.'),
       });
     }
 
@@ -63,12 +65,20 @@ export class ScrobblePlanner {
 
     const recent = queue.filter((item) => item.timestamp > nowUnix - DAY_SECONDS).length + timestamps.filter((t) => t > nowUnix - DAY_SECONDS).length;
     if (recent > this.rules.dailyScrobbleLimit) {
-      issues.push({ severity: 'warning', code: 'daily-limit', message: `O Last.fm limita ~${this.rules.dailyScrobbleLimit} scrobbles por dia; os excedentes serão ignorados.` });
+      issues.push({
+        severity: 'warning',
+        code: 'daily-limit',
+        message: `O Last.fm limita ~${this.rules.dailyScrobbleLimit} scrobbles por dia; os excedentes serão ignorados.`,
+      });
     }
 
     const existing = new Set(queue.map((item) => item.timestamp));
     if (timestamps.some((t) => existing.has(t))) {
-      issues.push({ severity: 'warning', code: 'duplicate-timestamp', message: 'Há scrobbles com o mesmo horário de itens já na fila; o Last.fm pode tratá-los como duplicados.' });
+      issues.push({
+        severity: 'warning',
+        code: 'duplicate-timestamp',
+        message: 'Há scrobbles com o mesmo horário de itens já na fila; o Last.fm pode tratá-los como duplicados.',
+      });
     } else if (queue.some((item) => item.timestamp < last + step && item.timestamp + item.durationSeconds > first)) {
       issues.push({ severity: 'warning', code: 'overlap', message: 'O intervalo se sobrepõe a scrobbles já presentes na fila.' });
     }
