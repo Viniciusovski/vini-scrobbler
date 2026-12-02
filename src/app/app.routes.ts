@@ -1,4 +1,5 @@
-import type { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, type Routes } from '@angular/router';
 import { anonymousGuard, authGuard } from '@features/auth/guards/auth.guards';
 
 /** Every page is lazy-loaded; the shell is only built for authenticated users. */
@@ -25,12 +26,9 @@ export const routes: Routes = [
         title: 'Spotify Playlist Scrobbler · vini_scrobbler',
         loadComponent: () => import('@features/spotify-playlist/pages/spotify-playlist.page').then((m) => m.SpotifyPlaylistPage),
       },
-      {
-        path: 'history',
-        title: 'Histórico · vini_scrobbler',
-        loadComponent: () => import('@features/history/pages/history.page').then((m) => m.HistoryPage),
-      },
     ],
   },
+  // The old /history page now lives in the "Histórico de scrobbles" tab of the scrobbler.
+  { path: 'history', redirectTo: () => inject(Router).createUrlTree(['/scrobble'], { queryParams: { tab: 'historico' } }) },
   { path: '**', redirectTo: '' },
 ];

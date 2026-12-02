@@ -12,7 +12,7 @@ export const TEST_CONFIG: AppConfig = {
   apiBaseUrl: '/api',
   scrobble: { ...DEFAULT_APP_CONFIG.scrobble, delayBetweenBatchesMs: 0, maxBatchSize: 50, batchRetryBaseDelayMs: 1, batchRetryMaxDelayMs: 5 },
   http: { maxRetries: 2, baseDelayMs: 1, maxDelayMs: 5 },
-  history: { maxEntries: 5, maxItemsPerEntry: 250 },
+  history: { maxEntries: 5, maxItemsPerEntry: 250, pageSize: 50 },
 };
 
 export class FakeNavigator implements PageNavigator {

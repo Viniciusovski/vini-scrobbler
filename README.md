@@ -139,6 +139,7 @@ Os diagramas completos estão em [docs/SPOTIFY-PLAYLIST-SCROBBLER.md](docs/SPOTI
 3. Escolha **data, hora e quantidade** (*Começando em* / *Terminando em* / *Acabei de ouvir*).
 4. **Adicionar Scrobbles** → revise a **Fila** → **Enviar**.
 5. Na aba **Histórico de scrobbles**, ao lado da fila, use o menu **⋮ → Copiar para o editor** em qualquer faixa já scrobblada para preencher o formulário com artista, música e álbum.
+   A aba é paginada de 50 em 50 e tem o botão **Limpar**, que apaga os registros dos envios feitos por este app (os scrobbles continuam na sua conta do Last.fm).
 
 > **Last.fm Pro.** Desde 2026 o Last.fm só libera os métodos de leitura da API (`track.search`, `track.getInfo`, `user.getRecentTracks`...) se o **dono da API key** tiver assinatura Pro. Enviar scrobbles e fazer login continuam gratuitos. Sem Pro:
 > - as **sugestões e a duração** vêm do catálogo público do **Deezer** (sem chave e sem dados da sua conta: só o texto digitado é enviado);
@@ -148,10 +149,10 @@ Os diagramas completos estão em [docs/SPOTIFY-PLAYLIST-SCROBBLER.md](docs/SPOTI
 
 1. Menu lateral → **Spotify Playlist Scrobbler** → **Conectar Spotify**.
 2. Escolha uma das suas playlists ou cole o link (`https://open.spotify.com/playlist/…`), a URI ou o ID.
-3. Revise as músicas e desmarque as que não quiser (máx. 100; acima disso, aparece um aviso).
+3. Revise as músicas (sem limite de quantidade; a lista é paginada de 50 em 50) e desmarque as que não quiser. O único teto é o limite diário do Last.fm (~2.800 scrobbles).
 4. Defina as **repetições** e o horário (*Terminando agora*, *Terminando em* ou *Começando em*). O total aparece na hora.
 5. **Gerar prévia** → confira todos os scrobbles → **Enviar**. Acompanhe o progresso e cancele quando quiser.
-6. Cada envio fica no **Histórico** (marcado como "Playlist do Spotify").
+6. Os envios aparecem na aba **Histórico de scrobbles** do Scrobbler (o botão **Ver histórico de scrobbles** leva direto para ela).
 
 > Scrobbles devem refletir o que você de fato ouviu. Use a ferramenta para registrar audições reais que não foram scrobbladas.
 

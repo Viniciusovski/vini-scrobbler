@@ -123,7 +123,7 @@ describe('TrackSelectionComponent', () => {
     const outputs = { toggle: jest.fn(), selectAll: jest.fn(), clearSelection: jest.fn(), reload: jest.fn(), continue: jest.fn() };
     return render(TrackSelectionComponent, {
       providers: provideTestDefaults(),
-      inputs: { selected: new Set<number>(), maxTracks: 100, ...inputs },
+      inputs: { selected: new Set<number>(), ...inputs },
       on: outputs,
     }).then((view) => ({ ...view, outputs }));
   };
@@ -157,17 +157,23 @@ describe('TrackSelectionComponent', () => {
     expect(screen.getByText('Nenhuma música corresponde ao filtro.')).toBeInTheDocument();
   });
 
-  it('shows the RN04 warning and disables unchecked tracks at the limit', async () => {
+  it('paginates large playlists 50 at a time, without a selection limit', async () => {
     const playlist = makePlaylist(130);
-    await setup({
-      playlist,
-      selected: new Set(playlist.tracks.slice(0, 2).map((t) => t.position)),
-      maxTracks: 2,
-      limitWarning: 'Esta playlist tem 130 itens.',
-    });
-    expect(screen.getByText('Esta playlist tem 130 itens.')).toBeInTheDocument();
-    expect(screen.getByText(/Limite de 2 músicas atingido/)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Selecionar Song 3 — Artist 3' })).toBeDisabled();
+    const { outputs, fixture } = await setup({ playlist, selected: new Set([0]), limitWarning: 'Esta playlist tem 25000 itens.' });
+    expect(screen.getByText('Esta playlist tem 25000 itens.')).toBeInTheDocument();
+    expect(screen.getAllByRole('checkbox', { name: /^Selecionar / }).length).toBe(50);
+
+    await userEvent.click(screen.getByRole('button', { name: /last page|Última página/i }));
+    fixture.detectChanges();
+    expect(screen.getAllByRole('checkbox', { name: /^Selecionar / }).length).toBe(30);
+    const last = screen.getByRole('checkbox', { name: 'Selecionar Song 130 — Artist 1' });
+    expect(last).toBeEnabled();
+    await userEvent.click(last);
+    expect(outputs.toggle).toHaveBeenCalledWith(129);
+
+    // Filtering goes back to the first page.
+    await userEvent.type(screen.getByLabelText('Filtrar músicas'), 'Song 1');
+    expect(screen.getByRole('checkbox', { name: 'Selecionar Song 1 — Artist 1' })).toBeInTheDocument();
   });
 
   it('renders loading, permission errors and empty playlists', async () => {

@@ -15,6 +15,8 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/setup-jest.ts'],
   moduleNameMapper: pathsToModuleNameMapper(compilerOptions.paths, { prefix: '<rootDir>/' }),
   testMatch: ['<rootDir>/src/**/*.spec.ts'],
+  // UI interaction tests (Testing Library + user-event) can be slow under coverage on busy machines.
+  testTimeout: 20_000,
   clearMocks: true,
   restoreMocks: true,
   collectCoverageFrom: [

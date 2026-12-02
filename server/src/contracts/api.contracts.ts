@@ -155,9 +155,9 @@ export interface SpotifyPlaylistDetailsDto {
   readonly snapshotId: string;
   /** Items in the playlist according to Spotify (tracks + episodes + unavailable). */
   readonly totalItems: number;
-  /** Usable music tracks among the items that were read (at most `itemLimit`). */
+  /** Usable music tracks of the playlist. */
   readonly tracks: readonly SpotifyTrackDto[];
-  /** Maximum number of playlist items the BFF reads (business rule RN03). */
+  /** Safety ceiling of items the BFF reads (not a business limit). */
   readonly itemLimit: number;
   /** True when the playlist has more items than `itemLimit`. */
   readonly truncated: boolean;

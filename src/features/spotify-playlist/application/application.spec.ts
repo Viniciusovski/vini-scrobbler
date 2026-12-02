@@ -203,21 +203,27 @@ describe('SpotifyPlaylistFacade', () => {
     expect(facade.spotify.status()).toBe('disconnected');
   });
 
-  it('opens a playlist and selects every track (up to 100)', () => {
+  it('opens a playlist and selects every track', () => {
     openDefault(10);
     expect(facade.playlist()?.name).toBe('Minhas favoritas');
     expect(facade.selectionCount()).toBe(10);
     expect(facade.limitWarning()).toBeNull();
   });
 
-  it('warns about playlists over 100 items and caps the selection (RN03, RN04)', () => {
+  it('has no track limit: large playlists are fully selectable', () => {
     openDefault(130);
-    expect(facade.limitWarning()).toContain('130 itens');
-    expect(facade.selectionCount()).toBe(100);
-    expect(facade.selectionFull()).toBe(true);
-    facade.toggleTrack(0);
-    facade.toggleTrack(0);
-    expect(facade.selectionCount()).toBe(100);
+    expect(facade.limitWarning()).toBeNull();
+    expect(facade.selectionCount()).toBe(130);
+    facade.clearSelection();
+    facade.toggleTrack(129);
+    facade.selectAll();
+    expect(facade.selectionCount()).toBe(130);
+  });
+
+  it('only warns when the server hit its safety ceiling', () => {
+    ctx.spotify.repository.playlists.set(PLAYLIST_ID, makePlaylist(3, { totalItems: 25_000, itemLimit: 20_000, truncated: true }));
+    facade.openPlaylist(PLAYLIST_ID);
+    expect(facade.limitWarning()).toContain('25000 itens');
   });
 
   it('rejects unparsable references and explains forbidden playlists', () => {

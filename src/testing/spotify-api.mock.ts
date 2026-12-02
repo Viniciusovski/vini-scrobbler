@@ -28,7 +28,7 @@ export function makeTrack(position: number, overrides: Partial<PlaylistTrack> = 
 }
 
 export function makePlaylist(trackCount: number, overrides: Partial<PlaylistDetails> = {}): PlaylistDetails {
-  const tracks = Array.from({ length: Math.min(trackCount, 100) }, (_, i) => makeTrack(i));
+  const tracks = Array.from({ length: trackCount }, (_, i) => makeTrack(i));
   return {
     id: PLAYLIST_ID,
     name: 'Minhas favoritas',
@@ -39,8 +39,8 @@ export function makePlaylist(trackCount: number, overrides: Partial<PlaylistDeta
     snapshotId: 'snap-1',
     totalItems: trackCount,
     tracks,
-    itemLimit: 100,
-    truncated: trackCount > 100,
+    itemLimit: 20_000,
+    truncated: false,
     skipped: { episodes: 0, unavailable: 0 },
     ...overrides,
   };

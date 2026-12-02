@@ -118,7 +118,7 @@ flowchart LR
 | **Motor de envio compartilhado** (`LastFmScrobbleService`) | Duplicar o loop de envio na nova feature | O scrobbler manual e o de playlists usam a mesma fila, ritmo, retry e regras de interrupção (DRY, SRP). O `ScrobblerFacade` foi refatorado para usá-lo sem mudar o comportamento |
 | **Histórico em IndexedDB** com fallback para localStorage | Continuar só com localStorage | Uma execução de playlist pode ter ~2.800 itens; o localStorage tem ~5 MB, é síncrono e só guarda texto. O histórico antigo é migrado automaticamente na primeira leitura |
 | **Planejador como domínio puro** | Calcular horários no componente | Regras de timestamp (RN12) testáveis sem UI e sem HTTP |
-| **`fields` nas chamadas ao Spotify** e só **2 páginas** (100 itens) | Baixar a playlist inteira | Menos dados, menos cota de rate limit; respeita a RN03 |
+| **`fields` nas chamadas ao Spotify** e leitura de **todas as páginas** (50 itens cada) | Limitar a 100 músicas | Sem limite de negócio; só um teto técnico de 20 mil itens contra laços infinitos. A lista de músicas é paginada (50 por página) para manter o DOM leve |
 | **Estrutura de pastas `domain / data / application / components / pages`** | `models / repositories / services / facades` sugerido | Mantém a convenção já usada pelas outras features (consistência). O mapeamento é direto: models → `domain`, repositories → `data` (+ porta em `domain`), services e facades → `application` |
 
 ### 2.2 Camadas da feature
@@ -142,13 +142,10 @@ flowchart TD
   B -- não --> C[Conectar Spotify → OAuth] --> B
   B -- servidor sem credenciais --> X[Explica como configurar SPOTIFY_CLIENT_ID/SECRET]
   B -- sim --> D[Lista playlists — páginas de 50<br/>ou cola link / URI / ID]
-  D --> E[Carrega playlist: metadados + até 100 itens]
+  D --> E[Carrega playlist: metadados + todos os itens, páginas de 50]
   E -- 403 --> E1[Explica: só playlists próprias/colaborativas]
   E -- 404 --> E2[Playlist não encontrada]
-  E --> F{Mais de 100 itens?}
-  F -- sim --> F1[Aviso RN04 · usa os 100 primeiros]
-  F --> G[Seleção de músicas RN05 · máx. 100]
-  F1 --> G
+  E --> G[Seleção de músicas RN05 · lista paginada de 50]
   G --> H[Repetições RN06 + horário:<br/>terminando agora / terminando em / começando em]
   H --> I[Estimativa ao vivo: N músicas × R = total RN08]
   I --> J{Plano válido? RN09 · RN12}
@@ -216,7 +213,7 @@ server/src/
     ├── spotify-auth.client.ts       #   OAuth: authorize URL, code → tokens, refresh
     ├── spotify-api.client.ts        #   Web API: bearer, timeout, retry, Retry-After
     ├── spotify-session.ts           #   cookie selado + refresher deduplicado
-    ├── spotify.service.ts           #   casos de uso (perfil, listagem, playlist ≤ 100 itens)
+    ├── spotify.service.ts           #   casos de uso (perfil, listagem, playlist completa)
     ├── spotify.mapper.ts · spotify.types.ts · spotify-error.ts
 server/test/
 ├── spotify.spec.ts                  # ★ unidade + integração HTTP
@@ -278,8 +275,8 @@ classDiagram
 |---|---|
 | RN01 só playlists acessíveis | O BFF usa o token do próprio usuário; 403/404 viram erros explicados (`spotify_playlist_forbidden`, `spotify_not_found`) |
 | RN02 públicas e privadas | Escopos `playlist-read-private` + `playlist-read-collaborative` |
-| RN03 máx. 100 músicas | `PLAYLIST_ITEM_LIMIT` no BFF (lê 2 páginas de 50); `spotify.maxTracks` no frontend (seleção e planejador) |
-| RN04 aviso > 100 | `PlaylistDetails.truncated` → `SpotifyPlaylistFacade.limitWarning` |
+| RN03 tamanho da playlist | **Sem limite** (alterado a pedido). O BFF lê todas as páginas; `PLAYLIST_ITEM_LIMIT` (20 mil) é só um teto técnico. O total de scrobbles continua limitado pelo teto diário do Last.fm |
+| RN04 aviso | Só aparece se a playlist passar do teto técnico (`PlaylistDetails.truncated` → `limitWarning`) |
 | RN05 seleção manual | `toggleTrack` / `selectAll` / `clearSelection` + filtro na lista |
 | RN06 repetições | `PlaylistOptionsComponent` (1–50, configurável) |
 | RN07 prévia completa | `generatePreview()` → `ScrobblePreviewComponent` (virtual scroll); itens podem ser removidos |
@@ -290,7 +287,7 @@ classDiagram
 | RN12 timestamps válidos | Planejador bloqueia futuro e > 14 dias (com margem de 30 min); revalidação no envio; validação final no BFF |
 | RN13 progresso | `SubmissionProgressComponent` alimentado por eventos `sending` / `retrying` / `settled` |
 | RN14 cancelamento | `cancel()` → `takeUntil`; itens não enviados ficam pendentes, e os interrompidos recebem aviso para conferir no Last.fm |
-| RN15 histórico | `HistoryFacade.record({ source: 'spotify-playlist', label })` |
+| RN15 histórico | `HistoryFacade.record({ source: 'spotify-playlist', label })`; exibido na aba **Histórico de scrobbles** do Scrobbler (paginada, com **Limpar**). A antiga página `/history` redireciona para essa aba |
 
 ---
 
@@ -327,7 +324,7 @@ classDiagram
 
 | Suíte | Ferramenta | Destaques |
 |---|---|---|
-| `server/test/spotify.spec.ts` | `node:test` + `FakeSpotify` | Configuração (localhost, HTTPS, origem), SealedBox (separação de chaves), OAuth (Basic auth, `invalid_grant`, `invalid_client`, rotação opcional), Web API (Retry-After curto/longo, backoff, rede), mapper (episódios, itens nulos, arquivos locais), limite de 100 itens em 2 páginas, 403 explicado, refresh deduplicado, fluxo HTTP completo (login → callback → status → playlists → refresh → revogação → logout) |
+| `server/test/spotify.spec.ts` | `node:test` + `FakeSpotify` | Configuração (localhost, HTTPS, origem), SealedBox (separação de chaves), OAuth (Basic auth, `invalid_grant`, `invalid_client`, rotação opcional), Web API (Retry-After curto/longo, backoff, rede), mapper (episódios, itens nulos, arquivos locais), leitura de todas as páginas e teto técnico, 403 explicado, refresh deduplicado, fluxo HTTP completo (login → callback → status → playlists → refresh → revogação → logout) |
 | `domain.spec.ts` | Jest | Parser de links (`intl-pt`, URI, ID) e planejador: 10 × 5 = 50, durações reais, modos de horário, futuro, 14 dias, limite diário, faixas ≤ 30 s |
 | `application.spec.ts` | Jest + fakes | `SpotifyAuthService`, `SpotifyPlaylistService` (cache, TTL, LRU, falhas) e `SpotifyPlaylistFacade` (RN03 a RN15, cancelamento, revalidação, `switchMap`) |
 | `lastfm-scrobble.service.spec.ts` | Jest | Lotes, ignorados, retry com `Retry-After`, desistência, interrupções, validação |
@@ -341,7 +338,7 @@ Mocks completos: [server/test/fakes/fake-spotify.ts](../server/test/fakes/fake-s
 
 ## 11. Melhorias futuras
 
-1. **Mais de 100 músicas** em várias execuções agendadas (respeitando o limite diário), com fila persistente no servidor.
+1. **Playlists que passam do limite diário** divididas em execuções agendadas em dias seguidos, com fila persistente no servidor.
 2. **Ordem aleatória** (*shuffle*) e intervalos variáveis entre faixas, para uma linha do tempo mais natural.
 3. **Conferir duplicatas** com `user.getRecentTracks` antes de enviar.
 4. **Correção de metadados** com `track.getCorrection` / `track.getInfo` do Last.fm antes de gerar a prévia.

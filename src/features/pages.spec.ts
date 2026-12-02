@@ -5,7 +5,6 @@ import { NotificationService } from '@core/notifications/notification.service';
 import { AuthFacade } from '@features/auth/application/auth.facade';
 import { LoginPage } from '@features/auth/pages/login/login.page';
 import { HistoryFacade } from '@features/history/application/history.facade';
-import { HistoryPage } from '@features/history/pages/history.page';
 import { ScrobblerFacade } from '@features/scrobbler/application/scrobbler.facade';
 import { ScrobblerPage } from '@features/scrobbler/pages/scrobbler.page';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -170,80 +169,6 @@ describe('pages', () => {
     });
   });
 
-  describe('HistoryPage', () => {
-    beforeEach(() => setup());
-
-    it('shows an empty state, then entries with totals', async () => {
-      const fixture = TestBed.createComponent(HistoryPage);
-      TestBed.tick();
-      await TestBed.inject(HistoryFacade).whenLoaded();
-      await render(fixture);
-      expect(fixture.nativeElement.textContent).toContain('Nenhum envio ainda');
-
-      TestBed.inject(HistoryFacade).record({
-        source: 'spotify-playlist',
-        label: 'Minha playlist · 3 música(s) × 1',
-        total: 3,
-        accepted: 2,
-        ignored: 1,
-        failed: 0,
-        notSent: 0,
-        haltReason: 'Limite diário',
-        items: [
-          { artist: 'Metallica', track: 'One', album: null, timestamp: 1_736_000_000, status: 'accepted', message: null },
-          { artist: 'Metallica', track: 'Two', album: null, timestamp: 1_736_000_400, status: 'ignored', message: 'Too old' },
-          { artist: 'Metallica', track: 'Three', album: null, timestamp: 1_736_000_800, status: 'accepted', message: null },
-        ],
-      });
-      await render(fixture);
-      expect(fixture.nativeElement.querySelector('.totals').textContent).toContain('2');
-      (fixture.nativeElement.querySelector('mat-expansion-panel-header') as HTMLElement).click();
-      await render(fixture);
-      expect(fixture.nativeElement.textContent).toContain('Too old');
-      expect(fixture.nativeElement.textContent).toContain('Playlist do Spotify');
-      expect(fixture.nativeElement.textContent).toContain('Minha playlist');
-
-      button(fixture, 'Remover registro')!.click();
-      await render(fixture);
-      expect(TestBed.inject(HistoryFacade).isEmpty()).toBe(true);
-    });
-
-    it('clears everything after confirmation', async () => {
-      TestBed.inject(HistoryFacade).record({
-        source: 'manual',
-        label: null,
-        total: 1,
-        accepted: 1,
-        ignored: 0,
-        failed: 0,
-        notSent: 0,
-        haltReason: null,
-        items: [],
-      });
-      const fixture = TestBed.createComponent(HistoryPage);
-      await render(fixture);
-      button(fixture, 'Limpar histórico')!.click();
-      await render(fixture);
-      expect(TestBed.inject(HistoryFacade).isEmpty()).toBe(true);
-
-      confirm.confirm.mockReturnValue(of(false));
-      TestBed.inject(HistoryFacade).record({
-        source: 'manual',
-        label: null,
-        total: 1,
-        accepted: 1,
-        ignored: 0,
-        failed: 0,
-        notSent: 0,
-        haltReason: null,
-        items: [],
-      });
-      await render(fixture);
-      button(fixture, 'Limpar histórico')!.click();
-      expect(TestBed.inject(HistoryFacade).isEmpty()).toBe(false);
-    });
-  });
-
   describe('ShellComponent', () => {
     beforeEach(() => setup());
 
@@ -252,7 +177,7 @@ describe('pages', () => {
       await render(fixture);
       const text = fixture.nativeElement.textContent as string;
       expect(text).toContain('Scrobbler');
-      expect(text).toContain('Histórico');
+      expect(text).toContain('Spotify Playlist Scrobbler');
       expect(text).toContain('vini');
       expect(fixture.nativeElement.querySelector('.skip-link').getAttribute('href')).toBe('#main-content');
       expect(fixture.nativeElement.querySelector('.fallback').textContent).toBe('V');
@@ -266,7 +191,7 @@ describe('pages', () => {
       const fixture = TestBed.createComponent(ShellComponent);
       await render(fixture);
       const links = Array.from<HTMLAnchorElement>(fixture.nativeElement.querySelectorAll('nav[aria-label="Principal"] a'));
-      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/scrobble', '/spotify', '/history']);
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/scrobble', '/spotify']);
       expect(links[1]!.textContent).toContain('Spotify Playlist Scrobbler');
       // Wide layout: the menu is always visible and there is no hamburger.
       expect(fixture.nativeElement.querySelector('.menu-toggle')).toBeNull();

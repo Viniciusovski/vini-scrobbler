@@ -64,20 +64,11 @@
         <mat-icon matIconPrefix aria-hidden="true">search</mat-icon>
       </mat-form-field>
     </div>
-    @if (full() && p.tracks.length > maxTracks()) {
-      <p class="note" role="status"><mat-icon aria-hidden="true">info</mat-icon>Limite de {{ maxTracks() }} músicas atingido.</p>
-    }
-
     <ul class="tracks" aria-label="Músicas da playlist">
-      @for (track of visibleTracks(); track track.position) {
+      @for (track of pagedTracks(); track track.position) {
         @let checked = selected().has(track.position);
         <li class="track" [class.off]="!checked">
-          <mat-checkbox
-            [checked]="checked"
-            [disabled]="!checked && full()"
-            (change)="toggle.emit(track.position)"
-            [aria-label]="'Selecionar ' + track.name + ' — ' + track.artists[0]"
-          />
+          <mat-checkbox [checked]="checked" (change)="toggle.emit(track.position)" [aria-label]="'Selecionar ' + track.name + ' — ' + track.artists[0]" />
           @if (track.imageUrl) {
             <img [src]="track.imageUrl" alt="" width="40" height="40" loading="lazy" />
           } @else {
@@ -106,6 +97,17 @@
         <li class="note">Nenhuma música corresponde ao filtro.</li>
       }
     </ul>
+    @if (visibleTracks().length > pageSize()) {
+      <mat-paginator
+        [length]="visibleTracks().length"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [hidePageSize]="true"
+        [showFirstLastButtons]="true"
+        (page)="pageIndex.set($event.pageIndex)"
+        aria-label="Páginas de músicas"
+      />
+    }
   }
 
   <div class="actions">

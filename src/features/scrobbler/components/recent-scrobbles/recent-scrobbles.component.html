@@ -6,9 +6,16 @@
       {{ total() | number }} scrobble(s) na sua conta do Last.fm
     }
   </p>
-  <button mat-icon-button type="button" (click)="refresh.emit()" [disabled]="loading()" aria-label="Atualizar histórico de scrobbles">
-    <mat-icon>refresh</mat-icon>
-  </button>
+  <div class="tools">
+    @if (canClear()) {
+      <button mat-button type="button" (click)="clear.emit()" [disabled]="loading()" matTooltip="Remove os registros dos envios feitos por este app">
+        <mat-icon>delete_sweep</mat-icon> Limpar
+      </button>
+    }
+    <button mat-icon-button type="button" (click)="refresh.emit()" [disabled]="loading()" aria-label="Atualizar histórico de scrobbles">
+      <mat-icon>refresh</mat-icon>
+    </button>
+  </div>
 </div>
 
 @if (notice(); as message) {
@@ -79,8 +86,15 @@
   }
 </ol>
 
-@if (hasMore() && !loading()) {
-  <div class="more">
-    <button mat-stroked-button type="button" (click)="loadMore.emit()"><mat-icon>expand_more</mat-icon> Carregar mais</button>
-  </div>
+@if (total() > pageSize()) {
+  <mat-paginator
+    [length]="total()"
+    [pageSize]="pageSize()"
+    [pageIndex]="pageIndex()"
+    [hidePageSize]="true"
+    [showFirstLastButtons]="true"
+    [disabled]="loading()"
+    (page)="onPage($event)"
+    aria-label="Páginas do histórico de scrobbles"
+  />
 }

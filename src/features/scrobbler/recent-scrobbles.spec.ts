@@ -13,7 +13,7 @@ import { createLastFmMock, makeRecentScrobble, proRequiredError, type LastFmMock
 import { provideTestDefaults } from '@testing/test-providers';
 import { AppError } from '@core/errors/app-error';
 import { firstValueFrom, of } from 'rxjs';
-import { PRO_REQUIRED_NOTICE, RECENT_PAGE_SIZE, RecentScrobblesFacade } from './application/recent-scrobbles.facade';
+import { PRO_REQUIRED_NOTICE, RecentScrobblesFacade } from './application/recent-scrobbles.facade';
 import { RecentScrobblesComponent } from './components/recent-scrobbles/recent-scrobbles.component';
 import { HttpRecentScrobblesRepository } from './data/http-scrobble.repository';
 import { ScrobblerPage } from './pages/scrobbler.page';
@@ -32,25 +32,32 @@ describe('RecentScrobblesFacade', () => {
     TestBed.tick();
   });
 
-  it('loads the Last.fm history once and paginates', () => {
-    mock.recent.items = Array.from({ length: RECENT_PAGE_SIZE + 10 }, (_, i) => makeRecentScrobble(i));
+  it('loads the Last.fm history once and keeps only the current page of 50 in memory', () => {
+    mock.recent.items = Array.from({ length: 120 }, (_, i) => makeRecentScrobble(i));
     facade.ensureLoaded();
     facade.ensureLoaded();
     expect(mock.recent.calls).toEqual([1]);
-    expect(facade.items().length).toBe(RECENT_PAGE_SIZE);
-    expect(facade.total()).toBe(RECENT_PAGE_SIZE + 10);
-    expect(facade.hasMore()).toBe(true);
+    expect(facade.pageSize).toBe(50);
+    expect(facade.items().length).toBe(50);
+    expect(facade.total()).toBe(120);
+    expect(facade.pageCount()).toBe(3);
     expect(facade.source()).toBe('lastfm');
     expect(facade.notice()).toBeNull();
+    expect(facade.canClear()).toBe(false);
 
-    facade.loadMore();
-    expect(facade.items().length).toBe(RECENT_PAGE_SIZE + 10);
-    expect(facade.hasMore()).toBe(false);
-    facade.loadMore();
-    expect(mock.recent.calls).toEqual([1, 2]);
+    facade.goToPage(2);
+    expect(mock.recent.calls).toEqual([1, 3]);
+    expect(facade.pageIndex()).toBe(2);
+    expect(facade.items().length).toBe(20);
+    expect(facade.items()[0]!.track).toBe('Track 101');
+
+    facade.goToPage(2); // same page: no request
+    facade.goToPage(9); // out of range: ignored
+    expect(mock.recent.calls).toEqual([1, 3]);
 
     facade.load();
-    expect(facade.items().length).toBe(RECENT_PAGE_SIZE);
+    expect(facade.pageIndex()).toBe(0);
+    expect(facade.items().length).toBe(50);
   });
 
   it('falls back to the plays sent by this app when Last.fm requires Pro', async () => {
@@ -77,7 +84,44 @@ describe('RecentScrobblesFacade', () => {
     expect(facade.notice()).toBe(PRO_REQUIRED_NOTICE);
     expect(facade.error()).toBeNull();
     expect(facade.items().map((i) => i.track)).toEqual(['New', 'Old']);
-    expect(facade.hasMore()).toBe(false);
+    expect(facade.canClear()).toBe(true);
+
+    facade.clear();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(facade.items()).toEqual([]);
+    expect(history.isEmpty()).toBe(true);
+    expect(facade.canClear()).toBe(false);
+    facade.clear(); // nothing to clear: no-op
+  });
+
+  it('paginates the local fallback list 50 at a time', async () => {
+    const history = TestBed.inject(HistoryFacade);
+    await history.whenLoaded();
+    history.record({
+      source: 'manual',
+      label: null,
+      total: 70,
+      accepted: 70,
+      ignored: 0,
+      failed: 0,
+      notSent: 0,
+      haltReason: null,
+      items: Array.from({ length: 70 }, (_, i) => ({
+        artist: 'A',
+        track: `T${i}`,
+        album: null,
+        timestamp: 1000 + i,
+        status: 'accepted' as const,
+        message: null,
+      })),
+    });
+    mock.recent.failWith = proRequiredError();
+    facade.load();
+    expect(facade.items().length).toBe(50);
+    expect(facade.items()[0]!.track).toBe('T69');
+    facade.goToPage(1);
+    expect(facade.items().length).toBe(20);
+    expect(mock.recent.calls).toEqual([1]);
   });
 
   it('exposes other errors and resets when the account changes', async () => {
@@ -114,13 +158,13 @@ describe('HttpRecentScrobblesRepository', () => {
 describe('RecentScrobblesComponent', () => {
   it('lists plays, shows now playing and emits the menu actions', async () => {
     const copy = jest.fn();
-    const loadMore = jest.fn();
+    const page = jest.fn();
     const refresh = jest.fn();
     const items = [
       makeRecentScrobble(0, { nowPlaying: true, timestamp: null, imageUrl: 'https://img/x.png' }),
       makeRecentScrobble(1, { album: null, url: null }),
     ];
-    await render(RecentScrobblesComponent, { providers: provideTestDefaults(), inputs: { items, total: 340, hasMore: true }, on: { copy, loadMore, refresh } });
+    await render(RecentScrobblesComponent, { providers: provideTestDefaults(), inputs: { items, total: 340 }, on: { copy, page, refresh } });
 
     expect(screen.getByText(/340 scrobble\(s\) na sua conta do Last.fm/)).toBeInTheDocument();
     expect(screen.getByText(/Ouvindo agora/)).toBeInTheDocument();
@@ -137,10 +181,22 @@ describe('RecentScrobblesComponent', () => {
     expect(within(latest).queryByRole('menuitem', { name: /Abrir no Last.fm/ })).toBeNull();
     await userEvent.keyboard('{Escape}');
 
-    await userEvent.click(screen.getByRole('button', { name: /Carregar mais/ }));
+    await userEvent.click(screen.getByRole('button', { name: /next page|Próxima página/i }));
     await userEvent.click(screen.getByRole('button', { name: 'Atualizar histórico de scrobbles' }));
-    expect(loadMore).toHaveBeenCalled();
+    expect(page).toHaveBeenCalledWith(1);
     expect(refresh).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /Limpar/ })).toBeNull();
+  });
+
+  it('offers "Limpar" when the list shows the app records', async () => {
+    const clear = jest.fn();
+    await render(RecentScrobblesComponent, {
+      providers: provideTestDefaults(),
+      inputs: { items: [makeRecentScrobble(0)], total: 1, notice: PRO_REQUIRED_NOTICE, canClear: true },
+      on: { clear },
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Limpar/ }));
+    expect(clear).toHaveBeenCalled();
   });
 
   it('explains the local fallback, errors, loading and empty states', async () => {
@@ -169,15 +225,16 @@ describe('ScrobblerPage history tab', () => {
   let mock: LastFmMock;
   let notifications: jest.Mocked<NotificationService>;
 
-  const renderPage = () =>
+  const renderPage = (inputs: Record<string, unknown> = {}, confirmed = true) =>
     render(ScrobblerPage, {
+      inputs,
       providers: [
         ...provideTestDefaults(),
         provideRouter([{ path: '**', children: [] }]),
         provideNativeDateAdapter(),
         ...mock.providers,
         { provide: NotificationService, useValue: notifications },
-        { provide: ConfirmService, useValue: { confirm: () => of(true) } },
+        { provide: ConfirmService, useValue: { confirm: () => of(confirmed) } },
       ],
       configureTestBed: async (testBed) => {
         await testBed.inject(AuthFacade).init();
@@ -209,6 +266,55 @@ describe('ScrobblerPage history tab', () => {
     expect(notifications.success).toHaveBeenCalledWith('"Hoppípolla" copiada para o editor.');
     // The form looks the track up again (duration/cover), like when typing.
     await waitFor(() => expect(mock.catalog.infoCalls).toContainEqual(['Sigur Rós', 'Hoppípolla']));
+  });
+
+  it('opens the history tab from ?tab=historico (old /history links)', async () => {
+    await renderPage({ tab: 'historico' });
+    expect(mock.recent.calls).toEqual([1]);
+    expect(screen.getByRole('tab', { name: /Histórico de scrobbles/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('clears the app records after confirmation', async () => {
+    mock.recent.failWith = proRequiredError();
+    const view = await renderPage({ tab: 'historico' });
+    const history = TestBed.inject(HistoryFacade);
+    await history.whenLoaded();
+    history.record({
+      source: 'manual',
+      label: null,
+      total: 1,
+      accepted: 1,
+      ignored: 0,
+      failed: 0,
+      notSent: 0,
+      haltReason: null,
+      items: [{ artist: 'A', track: 'T', album: null, timestamp: 1000, status: 'accepted', message: null }],
+    });
+    view.fixture.detectChanges();
+    await userEvent.click(await screen.findByRole('button', { name: /Limpar/ }));
+    await flush();
+    expect(history.isEmpty()).toBe(true);
+  });
+
+  it('keeps the records when the confirmation is declined', async () => {
+    mock.recent.failWith = proRequiredError();
+    const view = await renderPage({ tab: 'historico' }, false);
+    const history = TestBed.inject(HistoryFacade);
+    await history.whenLoaded();
+    history.record({
+      source: 'manual',
+      label: null,
+      total: 1,
+      accepted: 1,
+      ignored: 0,
+      failed: 0,
+      notSent: 0,
+      haltReason: null,
+      items: [{ artist: 'A', track: 'T', album: null, timestamp: 1000, status: 'accepted', message: null }],
+    });
+    view.fixture.detectChanges();
+    await userEvent.click(await screen.findByRole('button', { name: /Limpar/ }));
+    expect(history.isEmpty()).toBe(false);
   });
 
   it('shows the queue tab with its count by default', async () => {

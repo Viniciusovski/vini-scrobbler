@@ -4,8 +4,11 @@ import { SpotifyApiError } from './spotify-error.js';
 import { buildPlaylistDetails, mapEntries, mapPlaylistPage, mapProfile, type MappedEntries } from './spotify.mapper.js';
 import type { SpPaging, SpPlaylistEntry, SpSimplifiedPlaylist, SpUser } from './spotify.types.js';
 
-/** Business rule RN03: at most 100 playlist items are considered for scrobbling. */
-export const PLAYLIST_ITEM_LIMIT = 100;
+/**
+ * No business limit on playlist size: every item is read. This is only a safety ceiling against a
+ * runaway pagination loop, far above real playlists (Spotify caps them around 10,000 items).
+ */
+export const PLAYLIST_ITEM_LIMIT = 20_000;
 /** Spotify maximum page size for playlist lists and playlist items. */
 export const SPOTIFY_PAGE_SIZE = 50;
 
@@ -42,7 +45,7 @@ export class SpotifyService {
   }
 
   /**
-   * Playlist metadata plus its first `itemLimit` items, paginated 50 at a time.
+   * Playlist metadata plus all of its items, paginated 50 at a time (Spotify's maximum page size).
    * Spotify only exposes the items of playlists the user owns or collaborates on (403 otherwise
    * for Development Mode apps), which is translated into a dedicated, explanatory error.
    */

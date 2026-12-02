@@ -90,11 +90,11 @@ export class SpotifyPlaylistFacade {
   readonly playlistLoading = computed(() => this.playlistState().loading);
   readonly playlistError = computed(() => this.playlistState().error);
   readonly playlistErrorCode = computed(() => this.playlistState().errorCode);
-  /** RN04: the playlist has more items than the app can use. */
+  /** Only for absurdly large playlists that hit the server's safety ceiling (no business limit). */
   readonly limitWarning = computed(() => {
     const playlist = this.playlistState().value;
     if (!playlist?.truncated) return null;
-    return `Esta playlist tem ${playlist.totalItems} itens. Por limite do app, apenas os primeiros ${playlist.itemLimit} foram carregados.`;
+    return `Esta playlist tem ${playlist.totalItems} itens; foram carregados os primeiros ${playlist.itemLimit}.`;
   });
   private readonly open$ = new Subject<{ id: string; forceReload: boolean }>();
 
@@ -106,7 +106,6 @@ export class SpotifyPlaylistFacade {
     return (this.playlistState().value?.tracks ?? []).filter((track) => selected.has(track.position));
   });
   readonly selectionCount = computed(() => this.selectedState().size);
-  readonly selectionFull = computed(() => this.selectedState().size >= this.rules.maxTracks);
 
   // --- Options (RN06) ---------------------------------------------------------------------
   private readonly optionsState = signal<PlaylistScrobbleOptions>(this.loadSettings());
@@ -220,16 +219,16 @@ export class SpotifyPlaylistFacade {
     if (this.isSubmitting()) return;
     const next = new Set(this.selectedState());
     if (next.has(position)) next.delete(position);
-    else if (next.size < this.rules.maxTracks) next.add(position);
+    else next.add(position);
     this.selectedState.set(next);
     this.clearPreview();
   }
 
-  /** Selects every loaded track, up to the RN03 limit. */
+  /** Selects every track of the playlist. */
   selectAll(): void {
     if (this.isSubmitting()) return;
     const tracks = this.playlistState().value?.tracks ?? [];
-    this.selectedState.set(new Set(tracks.slice(0, this.rules.maxTracks).map((track) => track.position)));
+    this.selectedState.set(new Set(tracks.map((track) => track.position)));
     this.clearPreview();
   }
 
@@ -366,7 +365,7 @@ export class SpotifyPlaylistFacade {
     this.playlistState.set({ value: playlist, loading: false, error: null, errorCode: null });
     // Keep the user's manual selection when the same playlist is merely reloaded.
     if (previous?.id === playlist.id && previous.snapshotId === playlist.snapshotId && this.selectedState().size > 0) return;
-    this.selectedState.set(new Set(playlist.tracks.slice(0, this.rules.maxTracks).map((track) => track.position)));
+    this.selectedState.set(new Set(playlist.tracks.map((track) => track.position)));
     this.clearPreview();
   }
 

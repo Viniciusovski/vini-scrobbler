@@ -9,6 +9,12 @@
   gap: 8px;
 }
 
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .muted {
   margin: 0;
   font: var(--mat-sys-body-small);
@@ -119,10 +125,8 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-.more {
-  display: flex;
-  justify-content: center;
-  margin-top: 12px;
+mat-paginator {
+  background: transparent;
 }
 
 @media (max-width: 599px) {

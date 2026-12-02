@@ -49,8 +49,8 @@
         [error]="facade.playlistError()"
         [errorCode]="facade.playlistErrorCode()"
         [limitWarning]="facade.limitWarning()"
+        [pageSize]="facade.rules.trackPageSize"
         [selected]="facade.selectedPositions()"
-        [maxTracks]="facade.rules.maxTracks"
         (toggle)="facade.toggleTrack($event)"
         (selectAll)="facade.selectAll()"
         (clearSelection)="facade.clearSelection()"
@@ -126,7 +126,7 @@
 
       <div class="step-actions">
         @if (facade.phase() === 'finished') {
-          <a mat-button routerLink="/history"><mat-icon>history</mat-icon> Ver histórico</a>
+          <a mat-button routerLink="/scrobble" [queryParams]="{ tab: 'historico' }"><mat-icon>history</mat-icon> Ver histórico de scrobbles</a>
           <button mat-stroked-button type="button" (click)="newRun()">Novo envio</button>
         }
         @if (facade.canSubmit()) {

@@ -45,9 +45,6 @@ export class PlaylistScrobblePlanner {
     const invalid = (issue: PlanIssue): PlaylistScrobblePlan => ({ items: [], issues: [...issues, issue], valid: false, stats: null });
 
     if (tracks.length === 0) return invalid({ severity: 'error', code: 'empty-selection', message: 'Selecione ao menos uma música.' });
-    if (tracks.length > this.rules.maxTracks) {
-      return invalid({ severity: 'error', code: 'too-many-tracks', message: `Selecione no máximo ${this.rules.maxTracks} músicas.` });
-    }
     const repetitions = Math.trunc(options.repetitions);
     if (!(repetitions >= 1 && repetitions <= this.rules.maxRepetitions)) {
       return invalid({ severity: 'error', code: 'repetitions', message: `As repetições devem estar entre 1 e ${this.rules.maxRepetitions}.` });

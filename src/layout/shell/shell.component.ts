@@ -61,7 +61,6 @@ export class ShellComponent {
   protected readonly nav: readonly NavItem[] = [
     { path: '/scrobble', label: 'Scrobbler', icon: 'library_add', hint: 'Scrobbles manuais' },
     { path: '/spotify', label: 'Spotify Playlist Scrobbler', icon: 'queue_music', hint: 'Scrobbles a partir de playlists' },
-    { path: '/history', label: 'Histórico', icon: 'history', hint: 'Envios realizados' },
   ];
 
   constructor() {

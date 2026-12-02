@@ -23,8 +23,8 @@ export interface ScrobbleRules {
 }
 
 export interface SpotifyPlaylistRules {
-  /** Business rule RN03: playlist items considered per run (mirrors the BFF limit). */
-  readonly maxTracks: number;
+  /** Tracks shown per page in the selection list (large playlists stay light in memory/DOM). */
+  readonly trackPageSize: number;
   /** Business rule RN06: how many times the selection can be repeated. */
   readonly maxRepetitions: number;
   /** `GET /me/playlists` page size (Spotify maximum: 50). */
@@ -54,6 +54,8 @@ export interface AppConfig {
     readonly maxEntries: number;
     /** Items stored per run (a playlist run can reach the daily limit, ~2800 items). */
     readonly maxItemsPerEntry: number;
+    /** Rows per page in the "Histórico de scrobbles" tab. */
+    readonly pageSize: number;
   };
 }
 
@@ -73,14 +75,14 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   },
   http: { maxRetries: 3, baseDelayMs: 800, maxDelayMs: 10_000 },
   spotify: {
-    maxTracks: 100,
+    trackPageSize: 50,
     maxRepetitions: 50,
     playlistPageSize: 50,
     playlistCacheTtlMs: 5 * 60_000,
     maxCachedPlaylists: 20,
     pastSafetyMarginMinutes: 30,
   },
-  history: { maxEntries: 100, maxItemsPerEntry: 3_000 },
+  history: { maxEntries: 100, maxItemsPerEntry: 3_000, pageSize: 50 },
 };
 
 export const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG', {

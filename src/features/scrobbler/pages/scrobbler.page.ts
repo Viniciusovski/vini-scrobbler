@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, signal, viewChild, type OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
@@ -32,14 +32,21 @@ import type { RecentScrobble, ScrobblePlanRequest } from '../domain/scrobble.mod
   templateUrl: './scrobbler.page.html',
   styleUrl: './scrobbler.page.scss',
 })
-export class ScrobblerPage {
+export class ScrobblerPage implements OnInit {
   protected readonly facade = inject(ScrobblerFacade);
   protected readonly recent = inject(RecentScrobblesFacade);
   private readonly form = viewChild.required(ScrobbleFormComponent);
   private readonly formElement = viewChild.required(ScrobbleFormComponent, { read: ElementRef });
 
+  /** `?tab=historico` opens the "Histórico de scrobbles" tab (bound via withComponentInputBinding). */
+  readonly tab = input<string>();
+
   /** 0 = Fila, 1 = Histórico de scrobbles. */
-  protected readonly tab = signal(0);
+  protected readonly activeTab = signal(0);
+
+  ngOnInit(): void {
+    if (this.tab() === 'historico') this.onTabChange(1);
+  }
   private readonly notifications = inject(NotificationService);
   private readonly confirm = inject(ConfirmService);
 
@@ -62,7 +69,7 @@ export class ScrobblerPage {
   }
 
   protected onTabChange(index: number): void {
-    this.tab.set(index);
+    this.activeTab.set(index);
     // The history is only fetched when the user actually opens the tab.
     if (index === 1) this.recent.ensureLoaded();
   }
@@ -76,6 +83,19 @@ export class ScrobblerPage {
     this.form().prefill({ artist: item.artist, track: item.track, album: item.album });
     (this.formElement().nativeElement as HTMLElement).scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     this.notifications.success(`"${item.track}" copiada para o editor.`);
+  }
+
+  protected clearHistory(): void {
+    this.confirm
+      .confirm({
+        title: 'Limpar histórico de scrobbles',
+        message: 'Remover os registros dos envios feitos por este app? Os scrobbles continuam na sua conta do Last.fm.',
+        confirmLabel: 'Limpar',
+        destructive: true,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) this.recent.clear();
+      });
   }
 
   protected clearAll(): void {

@@ -109,7 +109,8 @@ describe('PlaylistScrobblePlanner', () => {
 
   it('validates selection size, repetitions and the daily limit (RN03, RN06, RN09)', () => {
     expect(planner.plan([], options(), TEST_NOW).issues[0]!.code).toBe('empty-selection');
-    expect(planner.plan(tracks(101), options(), TEST_NOW).issues[0]!.code).toBe('too-many-tracks');
+    // No track limit: 150 tracks are fine as long as the daily cap is respected.
+    expect(planner.plan(tracks(150), options(), TEST_NOW).items.length).toBe(150);
     expect(planner.plan(tracks(1), options({ repetitions: 0 }), TEST_NOW).issues[0]!.code).toBe('repetitions');
     expect(planner.plan(tracks(1), options({ repetitions: 51 }), TEST_NOW).issues[0]!.code).toBe('repetitions');
     const overLimit = planner.plan(tracks(100, 60_000), options({ repetitions: 29 }), TEST_NOW);

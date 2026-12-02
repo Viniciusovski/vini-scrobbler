@@ -24,7 +24,7 @@
 
   <section class="card preview" aria-label="Fila e histórico de scrobbles">
     @let counts = facade.counts();
-    <mat-tab-group mat-stretch-tabs="false" [selectedIndex]="tab()" (selectedIndexChange)="onTabChange($event)" animationDuration="150ms">
+    <mat-tab-group mat-stretch-tabs="false" [selectedIndex]="activeTab()" (selectedIndexChange)="onTabChange($event)" animationDuration="150ms">
       <mat-tab>
         <ng-template mat-tab-label>
           <mat-icon class="tab-icon" aria-hidden="true">queue_music</mat-icon>
@@ -100,10 +100,13 @@
             [loading]="recent.loading()"
             [error]="recent.error()"
             [notice]="recent.notice()"
-            [hasMore]="recent.hasMore()"
+            [pageIndex]="recent.pageIndex()"
+            [pageSize]="recent.pageSize"
+            [canClear]="recent.canClear()"
             (copy)="copyToEditor($event)"
-            (loadMore)="recent.loadMore()"
+            (page)="recent.goToPage($event)"
             (refresh)="recent.load()"
+            (clear)="clearHistory()"
           />
         </div>
       </mat-tab>

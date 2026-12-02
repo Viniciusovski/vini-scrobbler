@@ -46,7 +46,6 @@ export type PlanIssueCode =
   | 'overlap'
   | 'duplicate-timestamp'
   | 'empty-selection'
-  | 'too-many-tracks'
   | 'repetitions'
   | 'short-tracks'
   | 'anchor';

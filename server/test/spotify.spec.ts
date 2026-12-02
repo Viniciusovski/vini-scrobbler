@@ -298,7 +298,7 @@ describe('SpotifyService', () => {
     assert.equal(isPlaylistId(42), false);
   });
 
-  it('reads at most 100 items in pages of 50 and reports truncation', async () => {
+  it('reads every item of the playlist in pages of 50 (no 100-track limit)', async () => {
     const fake = new FakeSpotify();
     const details = await new SpotifyService(apiClient(fake)).getPlaylist(fake.issueAccessToken(), PLAYLIST_IDS.big);
     const itemCalls = fake.calls.filter((c) => c.path.endsWith('/items'));
@@ -307,13 +307,21 @@ describe('SpotifyService', () => {
       [
         ['0', '50'],
         ['50', '50'],
+        ['100', '50'],
       ],
     );
-    assert.equal(details.tracks.length, 100);
+    assert.equal(details.tracks.length, 130);
     assert.equal(details.totalItems, 130);
-    assert.equal(details.truncated, true);
-    assert.equal(details.itemLimit, 100);
+    assert.equal(details.truncated, false);
     assert.match(itemCalls[0]!.query['fields']!, /item\(/);
+  });
+
+  it('stops at the safety ceiling and reports truncation', async () => {
+    const fake = new FakeSpotify();
+    const details = await new SpotifyService(apiClient(fake), 60).getPlaylist(fake.issueAccessToken(), PLAYLIST_IDS.big);
+    assert.equal(details.tracks.length, 60);
+    assert.equal(details.truncated, true);
+    assert.equal(details.itemLimit, 60);
   });
 
   it('explains the Development Mode 403 on playlists the user does not own', async () => {
