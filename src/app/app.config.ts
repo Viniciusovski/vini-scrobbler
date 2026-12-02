@@ -26,8 +26,8 @@ import { HttpAuthRepository } from '@features/auth/data/http-auth.repository';
 import { AuthRepository } from '@features/auth/domain/auth.repository';
 import { IndexedDbHistoryRepository } from '@features/history/data/indexed-db-history.repository';
 import { HistoryRepository } from '@features/history/domain/history.repository';
-import { HttpScrobbleRepository, HttpTrackCatalogRepository } from '@features/scrobbler/data/http-scrobble.repository';
-import { ScrobbleRepository, TrackCatalogRepository } from '@features/scrobbler/domain/scrobble.repository';
+import { HttpRecentScrobblesRepository, HttpScrobbleRepository, HttpTrackCatalogRepository } from '@features/scrobbler/data/http-scrobble.repository';
+import { RecentScrobblesRepository, ScrobbleRepository, TrackCatalogRepository } from '@features/scrobbler/domain/scrobble.repository';
 import { HttpSpotifyRepository } from '@features/spotify-playlist/data/http-spotify.repository';
 import { SpotifyRepository } from '@features/spotify-playlist/domain/spotify.repository';
 import { routes } from './app.routes';
@@ -57,6 +57,7 @@ export const appConfig: ApplicationConfig = {
     { provide: AuthRepository, useClass: HttpAuthRepository },
     { provide: ScrobbleRepository, useClass: HttpScrobbleRepository },
     { provide: TrackCatalogRepository, useClass: HttpTrackCatalogRepository },
+    { provide: RecentScrobblesRepository, useClass: HttpRecentScrobblesRepository },
     { provide: SpotifyRepository, useClass: HttpSpotifyRepository },
     // IndexedDB (large quota) with automatic localStorage fallback and migration.
     { provide: HistoryRepository, useExisting: IndexedDbHistoryRepository },

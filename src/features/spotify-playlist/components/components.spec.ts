@@ -1,5 +1,5 @@
 import { provideNativeDateAdapter } from '@angular/material/core';
-import { render, screen } from '@testing-library/angular';
+import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { makePlaylist, makeSummary, makeTrack, SPOTIFY_FIXTURES } from '@testing/spotify-api.mock';
 import { TEST_NOW, provideTestDefaults } from '@testing/test-providers';
@@ -15,7 +15,9 @@ import { TrackSelectionComponent } from './track-selection/track-selection.compo
 const ID = '37i9dQZF1DXcBWIGoYBM5M';
 
 describe('SpotifyConnectCardComponent', () => {
-  const setup = (inputs: Partial<{ status: SpotifyConnectionStatus; profile: SpotifyProfile | null; error: string | null; busy: boolean }>) => {
+  const setup = (
+    inputs: Partial<{ status: SpotifyConnectionStatus; profile: SpotifyProfile | null; error: string | null; busy: boolean; redirectUri: string | null }>,
+  ) => {
     const outputs = { connect: jest.fn(), disconnect: jest.fn(), retry: jest.fn(), continue: jest.fn() };
     return render(SpotifyConnectCardComponent, {
       providers: provideTestDefaults(),
@@ -34,6 +36,14 @@ describe('SpotifyConnectCardComponent', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Conexão negada');
     await userEvent.click(screen.getByRole('button', { name: /Conectar Spotify/ }));
     expect(outputs.connect).toHaveBeenCalled();
+  });
+
+  it('shows the exact redirect URI to register in the Spotify Dashboard', async () => {
+    await setup({ status: 'disconnected', redirectUri: 'http://127.0.0.1:4200/api/spotify/callback' });
+    const note = screen.getByRole('note');
+    expect(note).toHaveTextContent('http://127.0.0.1:4200/api/spotify/callback');
+    expect(note).toHaveTextContent('Not matching configuration');
+    expect(within(note).getByRole('button', { name: /Copiar/ })).toBeInTheDocument();
   });
 
   it('shows the linked profile with disconnect / continue', async () => {

@@ -4,6 +4,7 @@ import { LastFmApiError } from '../lastfm/lastfm-error.js';
 import type { Logger } from '../logging/logger.js';
 import type { SessionCipher, SessionPayload } from '../session/session-cipher.js';
 import { SpotifyApiError } from '../spotify/spotify-error.js';
+import { CatalogUnavailableError } from '../catalog/deezer.client.js';
 import { parseCookies } from './cookies.js';
 import { ValidationError } from './validation.js';
 
@@ -33,7 +34,7 @@ export function securityHeaders(isProduction: boolean): RequestHandler {
     if (isProduction) {
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; img-src 'self' https://lastfm.freetls.fastly.net https://*.scdn.co https://*.spotifycdn.com data:; " +
+        "default-src 'self'; img-src 'self' https://lastfm.freetls.fastly.net https://*.scdn.co https://*.spotifycdn.com https://*.dzcdn.net data:; " +
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; " +
           "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
       );
@@ -122,8 +123,18 @@ export function errorHandler(logger: Logger) {
     if (error instanceof LastFmApiError) {
       logger.warn('lastfm.error', { path: req.path, code: error.code, kind: error.kind, message: error.message });
       if (error.httpStatus === 429) res.setHeader('Retry-After', '30');
-      const message = error.kind === 'configuration' ? 'Falha de configuração da integração com o Last.fm' : error.message;
+      const message =
+        error.kind === 'configuration'
+          ? 'Falha de configuração da integração com o Last.fm'
+          : error.kind === 'pro-required'
+            ? 'O Last.fm exige assinatura Pro do dono da API key para este recurso.'
+            : error.message;
       sendError(res, error.httpStatus, `lastfm_${error.kind}`, message, error.code, error.retryable);
+      return;
+    }
+    if (error instanceof CatalogUnavailableError) {
+      logger.warn('catalog.unavailable', { path: req.path, message: error.message });
+      sendError(res, 503, 'catalog_unavailable', error.message, null, true);
       return;
     }
     if (error instanceof SpotifyApiError) {

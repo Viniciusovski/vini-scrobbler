@@ -135,9 +135,14 @@ Os diagramas completos estão em [docs/SPOTIFY-PLAYLIST-SCROBBLER.md](docs/SPOTI
 ### Scrobbler (manual)
 
 1. **Conecte** sua conta do Last.fm.
-2. Digite a **música** (há autocomplete). O app busca a **duração** e o **álbum** no Last.fm, e você pode editar os dois.
+2. Digite a **música** (há autocomplete). O app busca a **duração**, o **álbum** e a capa, e você pode editar tudo.
 3. Escolha **data, hora e quantidade** (*Começando em* / *Terminando em* / *Acabei de ouvir*).
-4. **Adicionar Scrobbles** → revise a **prévia** → **Enviar**.
+4. **Adicionar Scrobbles** → revise a **Fila** → **Enviar**.
+5. Na aba **Histórico de scrobbles**, ao lado da fila, use o menu **⋮ → Copiar para o editor** em qualquer faixa já scrobblada para preencher o formulário com artista, música e álbum.
+
+> **Last.fm Pro.** Desde 2026 o Last.fm só libera os métodos de leitura da API (`track.search`, `track.getInfo`, `user.getRecentTracks`...) se o **dono da API key** tiver assinatura Pro. Enviar scrobbles e fazer login continuam gratuitos. Sem Pro:
+> - as **sugestões e a duração** vêm do catálogo público do **Deezer** (sem chave e sem dados da sua conta: só o texto digitado é enviado);
+> - o **Histórico de scrobbles** mostra os scrobbles enviados por este app, com um aviso. Com Pro, ele mostra o histórico completo da conta, automaticamente.
 
 ### Spotify Playlist Scrobbler
 
@@ -161,7 +166,7 @@ Os diagramas completos estão em [docs/SPOTIFY-PLAYLIST-SCROBBLER.md](docs/SPOTI
 | `npm run test:api:coverage` | Os mesmos, com cobertura mínima de 80% |
 | `npm run test:all` | BFF + frontend |
 
-Última execução: **218 testes de frontend** (cobertura 96,4% statements · 90,3% branches · 96,3% functions · 97,0% lines) e **83 do BFF** (98,0% lines · 88,9% branches · 97,3% functions).
+Última execução: **227 testes de frontend** (cobertura 96,4% statements · 89,8% branches · 96,5% functions · 97,1% lines) e **94 do BFF**.
 
 ## Qualidade de código
 
@@ -216,7 +221,9 @@ Cuidados:
 | `Missing environment variable LASTFM_API_KEY` | Variável não definida, ou VS Code/terminal aberto antes do `setx` |
 | `Spotify is half-configured` | Só uma das variáveis `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` está definida |
 | `Spotify does not accept "localhost"` | `APP_BASE_URL` ou `SPOTIFY_REDIRECT_URI` usa `localhost`; troque por `127.0.0.1` |
-| Spotify: "INVALID_CLIENT: Invalid redirect URI" | A Redirect URI do Dashboard não é idêntica a `http://127.0.0.1:4200/api/spotify/callback` |
+| Spotify: "INVALID_CLIENT: Invalid redirect URI" ou "redirect_uri: Not matching configuration" | A Redirect URI do Dashboard não é idêntica à que o app envia. A URI exata aparece na aba do Spotify (botão **Copiar**) e no log `server.started` (`spotifyRedirectUri`). Cole em *Settings → Redirect URIs*, clique em **Add** e depois em **Save** no fim da página |
+| Sugestões vêm "do Deezer" / log `catalog.lastfm_pro_required` | Esperado sem Last.fm Pro: o app usa o Deezer automaticamente |
+| Histórico de scrobbles com aviso sobre "Pro" | O Last.fm exige Pro para ler o histórico da conta; a lista mostra os envios feitos por este app |
 | "O Spotify recusou sua conta… User Management" | Sua conta não está na lista de usuários do app (Development Mode) |
 | "Playlist sem permissão de leitura" | A playlist não é sua nem colaborativa; copie as faixas para uma playlist sua |
 | Aba do Spotify diz "desativada no servidor" | As variáveis do Spotify não chegaram ao processo do BFF |

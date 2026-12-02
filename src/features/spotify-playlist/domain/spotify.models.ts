@@ -15,6 +15,8 @@ export interface SpotifyConnection {
   readonly configured: boolean;
   readonly connected: boolean;
   readonly profile: SpotifyProfile | null;
+  /** Redirect URI the server sends to Spotify; must be registered verbatim in the Dashboard. */
+  readonly redirectUri: string | null;
 }
 
 export interface SpotifyOwner {

@@ -13,6 +13,7 @@ interface State {
   readonly status: SpotifyConnectionStatus;
   readonly profile: SpotifyProfile | null;
   readonly error: string | null;
+  readonly redirectUri?: string | null;
 }
 
 /**
@@ -34,6 +35,7 @@ export class SpotifyAuthService {
   readonly status = computed(() => this.state().status);
   readonly profile = computed(() => this.state().profile);
   readonly error = computed(() => this.state().error);
+  readonly redirectUri = computed(() => this.state().redirectUri ?? null);
   readonly isConnected = computed(() => this.state().status === 'connected');
   readonly isConfigured = computed(() => this.state().status !== 'not-configured');
 
@@ -77,7 +79,7 @@ export class SpotifyAuthService {
   /** Call with any error from a Spotify request: returns true when it means "reconnect". */
   handleError(error: AppError): boolean {
     if (error.code === 'spotify_unauthenticated') {
-      this.state.set({ status: 'disconnected', profile: null, error: error.message });
+      this.state.update((s) => ({ ...s, status: 'disconnected', profile: null, error: error.message }));
       return true;
     }
     if (error.code === 'spotify_not_configured') {
@@ -88,8 +90,9 @@ export class SpotifyAuthService {
   }
 
   private apply(connection: SpotifyConnection): void {
-    if (!connection.configured) this.state.set({ status: 'not-configured', profile: null, error: null });
-    else if (connection.connected && connection.profile) this.state.set({ status: 'connected', profile: connection.profile, error: null });
-    else this.state.set({ status: 'disconnected', profile: null, error: null });
+    const redirectUri = connection.redirectUri ?? null;
+    if (!connection.configured) this.state.set({ status: 'not-configured', profile: null, error: null, redirectUri });
+    else if (connection.connected && connection.profile) this.state.set({ status: 'connected', profile: connection.profile, error: null, redirectUri });
+    else this.state.set({ status: 'disconnected', profile: null, error: null, redirectUri });
   }
 }

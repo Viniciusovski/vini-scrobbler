@@ -5,7 +5,7 @@
 
 <div class="layout">
   <section class="card" aria-label="Criar scrobbles">
-    <vs-scrobble-form [disabled]="facade.isSubmitting()" (queued)="onQueued($event)" />
+    <vs-scrobble-form #form [disabled]="facade.isSubmitting()" (queued)="onQueued($event)" />
 
     @if (facade.lastIssues().length) {
       <ul class="issues">
@@ -22,52 +22,91 @@
     }
   </section>
 
-  <section class="card preview" aria-labelledby="preview-title">
+  <section class="card preview" aria-label="Fila e histórico de scrobbles">
     @let counts = facade.counts();
-    <div class="preview-head">
-      <div>
-        <h2 id="preview-title">Prévia</h2>
-        <p class="muted">{{ counts.total | number }} scrobble(s) na fila</p>
-      </div>
-      <div class="tools">
-        @if (facade.hasCompleted()) {
-          <button
-            mat-button
-            type="button"
-            (click)="facade.clearCompleted()"
-            [disabled]="facade.isSubmitting()"
-            matTooltip="Remove os itens já enviados ou ignorados"
-          >
-            <mat-icon>done_all</mat-icon> Limpar enviados
-          </button>
-        }
-        @if (counts.total > 0) {
-          <button mat-icon-button type="button" (click)="clearAll()" [disabled]="facade.isSubmitting()" aria-label="Limpar prévia" matTooltip="Limpar prévia">
-            <mat-icon>delete_sweep</mat-icon>
-          </button>
-        }
-      </div>
-    </div>
-
-    @if (facade.phase() !== 'idle') {
-      <vs-submission-progress [progress]="facade.progress()" [phase]="facade.phase()" [haltReason]="facade.haltReason()" (cancel)="facade.cancel()" />
-    }
-
-    <vs-scrobble-preview [items]="facade.items()" [locked]="facade.isSubmitting()" (remove)="facade.remove($event)" />
-
-    @if (counts.total > 0) {
-      <div class="submit-bar">
-        <button mat-flat-button type="button" class="submit" (click)="submit()" [disabled]="!facade.canSubmit()">
-          <mat-icon>{{ facade.isSubmitting() ? 'hourglass_top' : 'send' }}</mat-icon>
-          @if (facade.isSubmitting()) {
-            Enviando…
-          } @else if (counts.failed > 0 && counts.pending === 0) {
-            Reenviar {{ counts.failed | number }} com falha
-          } @else {
-            Enviar {{ counts.sendable | number }} scrobble(s)
+    <mat-tab-group mat-stretch-tabs="false" [selectedIndex]="tab()" (selectedIndexChange)="onTabChange($event)" animationDuration="150ms">
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon class="tab-icon" aria-hidden="true">queue_music</mat-icon>
+          Fila
+          @if (counts.total > 0) {
+            <span class="tab-count">{{ counts.total | number }}</span>
           }
-        </button>
-      </div>
-    }
+        </ng-template>
+        <div class="tab-body">
+          <div class="preview-head">
+            <div>
+              <h2 id="preview-title">Prévia</h2>
+              <p class="muted">{{ counts.total | number }} scrobble(s) na fila</p>
+            </div>
+            <div class="tools">
+              @if (facade.hasCompleted()) {
+                <button
+                  mat-button
+                  type="button"
+                  (click)="facade.clearCompleted()"
+                  [disabled]="facade.isSubmitting()"
+                  matTooltip="Remove os itens já enviados ou ignorados"
+                >
+                  <mat-icon>done_all</mat-icon> Limpar enviados
+                </button>
+              }
+              @if (counts.total > 0) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="clearAll()"
+                  [disabled]="facade.isSubmitting()"
+                  aria-label="Limpar prévia"
+                  matTooltip="Limpar prévia"
+                >
+                  <mat-icon>delete_sweep</mat-icon>
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (facade.phase() !== 'idle') {
+            <vs-submission-progress [progress]="facade.progress()" [phase]="facade.phase()" [haltReason]="facade.haltReason()" (cancel)="facade.cancel()" />
+          }
+
+          <vs-scrobble-preview [items]="facade.items()" [locked]="facade.isSubmitting()" (remove)="facade.remove($event)" />
+
+          @if (counts.total > 0) {
+            <div class="submit-bar">
+              <button mat-flat-button type="button" class="submit" (click)="submit()" [disabled]="!facade.canSubmit()">
+                <mat-icon>{{ facade.isSubmitting() ? 'hourglass_top' : 'send' }}</mat-icon>
+                @if (facade.isSubmitting()) {
+                  Enviando…
+                } @else if (counts.failed > 0 && counts.pending === 0) {
+                  Reenviar {{ counts.failed | number }} com falha
+                } @else {
+                  Enviar {{ counts.sendable | number }} scrobble(s)
+                }
+              </button>
+            </div>
+          }
+        </div>
+      </mat-tab>
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon class="tab-icon" aria-hidden="true">history</mat-icon>
+          Histórico de scrobbles
+        </ng-template>
+        <div class="tab-body">
+          <vs-recent-scrobbles
+            [items]="recent.items()"
+            [total]="recent.total()"
+            [loading]="recent.loading()"
+            [error]="recent.error()"
+            [notice]="recent.notice()"
+            [hasMore]="recent.hasMore()"
+            (copy)="copyToEditor($event)"
+            (loadMore)="recent.loadMore()"
+            (refresh)="recent.load()"
+          />
+        </div>
+      </mat-tab>
+    </mat-tab-group>
   </section>
 </div>

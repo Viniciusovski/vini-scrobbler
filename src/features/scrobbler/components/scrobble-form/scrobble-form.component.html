@@ -6,10 +6,10 @@
         @if (info.imageUrl) {
           <img [src]="info.imageUrl" alt="" width="40" height="40" loading="lazy" />
         }
-        <span><mat-icon aria-hidden="true">verified</mat-icon> Encontrada no Last.fm</span>
+        <span><mat-icon aria-hidden="true">verified</mat-icon> Encontrada no {{ catalogLabels[info.source] }}</span>
       </div>
     } @else if (lookingUp()) {
-      <span class="found muted" aria-live="polite">Buscando no Last.fm…</span>
+      <span class="found muted" aria-live="polite">Buscando informações da faixa…</span>
     }
   </div>
 

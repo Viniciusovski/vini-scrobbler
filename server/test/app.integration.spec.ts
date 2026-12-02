@@ -150,6 +150,7 @@ describe('BFF HTTP API', () => {
     const session = await login();
     const info = await fetch(`${baseUrl}/api/tracks/info?artist=Metallica&track=One`, { headers: { Cookie: session } });
     assert.deepEqual(await info.json(), {
+      source: 'lastfm',
       artist: 'Metallica',
       track: 'One',
       album: 'Metallica',

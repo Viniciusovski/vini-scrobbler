@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ClipboardModule } from '@angular/cdk/clipboard';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -9,7 +10,7 @@ import type { SpotifyProfile } from '../../domain/spotify.models';
 /** Step 1: shows the Spotify connection and offers connect / disconnect. Presentational only. */
 @Component({
   selector: 'vs-spotify-connect-card',
-  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, SkeletonComponent],
+  imports: [ClipboardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @switch (status()) {
@@ -59,6 +60,22 @@ import type { SpotifyProfile } from '../../domain/spotify.models';
           </p>
           @if (error(); as message) {
             <p class="inline-error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ message }}</p>
+          }
+          @if (redirectUri(); as uri) {
+            <div class="redirect" role="note">
+              <span>
+                No <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a>, a
+                <strong>Redirect URI</strong> do app precisa ser exatamente:
+              </span>
+              <code>{{ uri }}</code>
+              <button mat-stroked-button type="button" [cdkCopyToClipboard]="uri" (cdkCopyToClipboardCopied)="copied.set($event)">
+                <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+                {{ copied() ? 'Copiada' : 'Copiar' }}
+              </button>
+              <small
+                >Se o Spotify mostrar "redirect_uri: Not matching configuration", cadastre este endereço em Settings → Redirect URIs e clique em Save.</small
+              >
+            </div>
           }
           <button mat-flat-button type="button" class="spotify" (click)="connect.emit()" [disabled]="busy()">
             @if (busy()) {
@@ -152,6 +169,25 @@ import type { SpotifyProfile } from '../../domain/spotify.models';
       align-items: center;
       color: var(--mat-sys-error) !important;
     }
+    .redirect {
+      display: grid;
+      gap: 8px;
+      justify-items: start;
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--mat-sys-surface-container-high);
+      font: var(--mat-sys-body-medium);
+    }
+    .redirect code {
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--mat-sys-surface-container-highest);
+      word-break: break-all;
+    }
+    .redirect small {
+      color: var(--mat-sys-on-surface-variant);
+    }
     code {
       font-size: 0.9em;
     }
@@ -163,6 +199,10 @@ export class SpotifyConnectCardComponent {
   readonly error = input<string | null>(null);
   /** True while a redirect or disconnect is in progress. */
   readonly busy = input(false);
+  /** Redirect URI the server sends to Spotify (must match the Dashboard). */
+  readonly redirectUri = input<string | null>(null);
+
+  protected readonly copied = signal(false);
 
   readonly connect = output<void>();
   readonly disconnect = output<void>();

@@ -71,9 +71,10 @@ export const SPOTIFY_FIXTURES = {
       imageUrl: 'https://i.scdn.co/image/avatar',
       profileUrl: 'https://open.spotify.com/user/spotify-user',
     },
+    redirectUri: 'http://127.0.0.1:4200/api/spotify/callback',
   } satisfies SpotifyConnection,
-  disconnected: { configured: true, connected: false, profile: null } satisfies SpotifyConnection,
-  notConfigured: { configured: false, connected: false, profile: null } satisfies SpotifyConnection,
+  disconnected: { configured: true, connected: false, profile: null, redirectUri: 'http://127.0.0.1:4200/api/spotify/callback' } satisfies SpotifyConnection,
+  notConfigured: { configured: false, connected: false, profile: null, redirectUri: null } satisfies SpotifyConnection,
 };
 
 export const spotifyError = (code: string, message: string, kind: AppError['kind'], status: number): AppError =>

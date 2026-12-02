@@ -22,6 +22,7 @@ function main(): void {
       appBaseUrl: config.appBaseUrl,
       production: config.isProduction,
       spotify: config.spotify ? 'configured' : 'disabled',
+      ...(config.spotify ? { spotifyRedirectUri: config.spotify.redirectUri } : {}),
     });
   });
 

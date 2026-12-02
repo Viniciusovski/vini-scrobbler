@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators, type AbstractControl, type ValidationErrors, type ValidatorFn } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -19,7 +19,14 @@ import { combineDateAndTime, floorToMinutes, formatDuration, parseDuration } fro
 import { combineLatest, debounceTime, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
 import { TrackLookupService } from '../../application/track-lookup.service';
 import { MIN_TRACK_SECONDS } from '../../domain/scrobble-planner';
-import type { DistributionMode, ScrobblePlanRequest, TrackMetadata, TrackSuggestion } from '../../domain/scrobble.models';
+import {
+  CATALOG_LABELS,
+  type DistributionMode,
+  type ScrobblePlanRequest,
+  type TrackDraft,
+  type TrackMetadata,
+  type TrackSuggestion,
+} from '../../domain/scrobble.models';
 
 const MAX_TRACK_SECONDS = 2 * 60 * 60;
 
@@ -58,6 +65,7 @@ export class ScrobbleFormComponent {
   private readonly lookup = inject(TrackLookupService);
   private readonly clock = inject(CLOCK);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly rules = inject(APP_CONFIG).scrobble;
 
   /** Locks the form while a submission is running. */
@@ -83,6 +91,7 @@ export class ScrobbleFormComponent {
 
   /** Metadata found on Last.fm for the current artist + track. */
   protected readonly metadata = signal<TrackMetadata | null>(null);
+  protected readonly catalogLabels = CATALOG_LABELS;
   protected readonly lookingUp = signal(false);
   private durationEditedByUser = false;
   private albumAutofilled = false;
@@ -129,6 +138,20 @@ export class ScrobbleFormComponent {
   protected setNow(): void {
     const now = this.clock();
     this.form.patchValue({ date: now, time: now, mode: 'backward' });
+  }
+
+  /**
+   * "Copiar para o editor": fills artist/track/album from an existing scrobble. Duration and album
+   * art are then looked up again like when the user types, and the quantity field gets focus.
+   */
+  prefill(draft: TrackDraft): void {
+    if (this.disabled()) return;
+    this.durationEditedByUser = false;
+    this.albumAutofilled = !draft.album;
+    this.form.patchValue({ artist: draft.artist, track: draft.track, album: draft.album ?? '' });
+    this.form.controls.artist.markAsDirty();
+    this.form.controls.track.markAsDirty();
+    this.host.nativeElement.querySelector<HTMLInputElement>('input[formControlName="quantity"]')?.focus();
   }
 
   protected submit(): void {

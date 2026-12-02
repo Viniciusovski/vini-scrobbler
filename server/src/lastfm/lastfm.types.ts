@@ -60,3 +60,21 @@ export interface LfmUserInfoResponse {
     readonly image?: readonly LfmImage[];
   };
 }
+
+export interface LfmRecentTrack {
+  readonly name: string;
+  readonly url?: string;
+  readonly artist: LfmText & { readonly name?: string };
+  readonly album?: LfmText;
+  readonly image?: readonly LfmImage[];
+  readonly date?: { readonly uts: string | number; readonly '#text'?: string };
+  readonly '@attr'?: { readonly nowplaying?: string };
+}
+
+export interface LfmRecentTracksResponse {
+  readonly recenttracks: {
+    /** An object (not an array) when a single track is returned. */
+    readonly track: LfmRecentTrack | readonly LfmRecentTrack[];
+    readonly '@attr'?: { readonly page?: string; readonly totalPages?: string; readonly total?: string; readonly perPage?: string };
+  };
+}

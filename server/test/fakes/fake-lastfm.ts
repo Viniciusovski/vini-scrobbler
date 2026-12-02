@@ -81,6 +81,23 @@ export class FakeLastFm {
                 album: { title: 'Metallica', artist: params['artist'], image: [{ '#text': 'https://img/xl.png', size: 'extralarge' }] },
               },
             });
+      case 'user.getRecentTracks':
+        return reply({
+          recenttracks: {
+            track: [
+              {
+                name: 'Fade to Black',
+                url: 'https://www.last.fm/music/Metallica/_/Fade+to+Black',
+                artist: { '#text': 'Metallica' },
+                album: { '#text': 'Ride the Lightning' },
+                image: [{ '#text': 'https://img/s.png', size: 'small' }],
+                '@attr': { nowplaying: 'true' },
+              },
+              { name: 'One', artist: { '#text': 'Metallica' }, album: { '#text': '' }, image: [], date: { uts: '1736000000', '#text': '04 Jan 2025' } },
+            ],
+            '@attr': { page: params['page'] ?? '1', totalPages: '7', total: '340', perPage: params['limit'] ?? '50', user: params['user'] ?? '' },
+          },
+        });
       case 'track.search':
         return reply({ results: { trackmatches: { track: [{ name: 'Nothing Else Matters', artist: 'Metallica', listeners: '2000000', image: [] }] } } });
       default:

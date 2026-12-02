@@ -1,5 +1,21 @@
-import type { IgnoredCode, ScrobbleBatchResponseDto, ScrobbleInputDto, SessionUserDto, TrackInfoDto, TrackSuggestionDto } from '../contracts/api.contracts.js';
-import type { LfmImage, LfmScrobbleResponse, LfmText, LfmTrackInfoResponse, LfmTrackSearchResponse, LfmUserInfoResponse } from './lastfm.types.js';
+import type {
+  IgnoredCode,
+  RecentScrobblesPageDto,
+  ScrobbleBatchResponseDto,
+  ScrobbleInputDto,
+  SessionUserDto,
+  TrackInfoDto,
+  TrackSuggestionDto,
+} from '../contracts/api.contracts.js';
+import type {
+  LfmImage,
+  LfmRecentTracksResponse,
+  LfmScrobbleResponse,
+  LfmText,
+  LfmTrackInfoResponse,
+  LfmTrackSearchResponse,
+  LfmUserInfoResponse,
+} from './lastfm.types.js';
 
 const IGNORED_MESSAGES: Readonly<Record<IgnoredCode, string | null>> = {
   0: null,
@@ -84,6 +100,7 @@ export function mapTrackInfo(response: LfmTrackInfoResponse): TrackInfoDto {
   const { track } = response;
   const durationMs = toNumberOrNull(track.duration);
   return {
+    source: 'lastfm',
     artist: track.artist.name,
     track: track.name,
     album: track.album?.title?.trim() || null,
@@ -95,11 +112,35 @@ export function mapTrackInfo(response: LfmTrackInfoResponse): TrackInfoDto {
 
 export function mapTrackSearch(response: LfmTrackSearchResponse): TrackSuggestionDto[] {
   return toArray(response.results?.trackmatches?.track).map((match) => ({
+    source: 'lastfm' as const,
     artist: match.artist,
     track: match.name,
     listeners: toNumberOrNull(match.listeners),
     imageUrl: pickImage(match.image),
   }));
+}
+
+export function mapRecentTracks(response: LfmRecentTracksResponse): RecentScrobblesPageDto {
+  const attr = response.recenttracks['@attr'];
+  const items = toArray(response.recenttracks.track).map((entry) => {
+    const nowPlaying = String(entry['@attr']?.nowplaying ?? '') === 'true';
+    const uts = toNumberOrNull(entry.date?.uts);
+    return {
+      artist: text(entry.artist) || entry.artist?.name?.trim() || '',
+      track: entry.name.trim(),
+      album: text(entry.album) || null,
+      timestamp: nowPlaying ? null : uts,
+      nowPlaying,
+      imageUrl: pickImage(entry.image),
+      url: entry.url ?? null,
+    };
+  });
+  return {
+    items: items.filter((item) => item.artist && item.track),
+    page: toNumberOrNull(attr?.page) ?? 1,
+    totalPages: toNumberOrNull(attr?.totalPages) ?? 1,
+    total: toNumberOrNull(attr?.total) ?? items.length,
+  };
 }
 
 export function mapUserInfo(response: LfmUserInfoResponse): SessionUserDto {

@@ -1,0 +1,86 @@
+<div class="head">
+  <p class="muted">
+    @if (notice()) {
+      {{ total() | number }} scrobble(s) enviados por este app
+    } @else {
+      {{ total() | number }} scrobble(s) na sua conta do Last.fm
+    }
+  </p>
+  <button mat-icon-button type="button" (click)="refresh.emit()" [disabled]="loading()" aria-label="Atualizar histórico de scrobbles">
+    <mat-icon>refresh</mat-icon>
+  </button>
+</div>
+
+@if (notice(); as message) {
+  <p class="notice" role="note"><mat-icon aria-hidden="true">info</mat-icon>{{ message }}</p>
+}
+
+@if (error(); as message) {
+  <p class="error" role="alert">
+    <mat-icon aria-hidden="true">error</mat-icon>
+    <span>{{ message }}</span>
+    <button mat-button type="button" (click)="refresh.emit()">Tentar novamente</button>
+  </p>
+}
+
+<ol class="list" aria-label="Histórico de scrobbles" [attr.aria-busy]="loading()">
+  @for (item of items(); track trackKey(item, $index)) {
+    <li class="row">
+      @if (item.imageUrl) {
+        <img [src]="item.imageUrl" alt="" width="40" height="40" loading="lazy" />
+      } @else {
+        <span class="cover" aria-hidden="true"><mat-icon>music_note</mat-icon></span>
+      }
+      <div class="what">
+        <span class="track">{{ item.track }}</span>
+        <span class="meta">
+          {{ item.artist }}
+          @if (item.album) {
+            · {{ item.album }}
+          }
+        </span>
+      </div>
+      <span class="when">
+        @if (item.nowPlaying) {
+          <span class="live"><mat-icon aria-hidden="true">graphic_eq</mat-icon> Ouvindo agora</span>
+        } @else if (item.timestamp !== null) {
+          <span>{{ item.timestamp * 1000 | date: 'dd/MM/yy' }}</span>
+          <span>{{ item.timestamp * 1000 | date: 'HH:mm' }}</span>
+        }
+      </span>
+      <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Ações para ' + item.track + ' — ' + item.artist">
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu" xPosition="before">
+        <button mat-menu-item type="button" (click)="copy.emit(item)">
+          <mat-icon>content_copy</mat-icon>
+          <span>Copiar para o editor</span>
+        </button>
+        @if (item.url) {
+          <a mat-menu-item [href]="item.url" target="_blank" rel="noopener noreferrer">
+            <mat-icon>open_in_new</mat-icon>
+            <span>Abrir no Last.fm</span>
+          </a>
+        }
+      </mat-menu>
+    </li>
+  } @empty {
+    @if (!loading() && !error()) {
+      <li class="empty">Nenhum scrobble encontrado.</li>
+    }
+  }
+  @if (loading()) {
+    @for (i of skeletons; track i) {
+      <li class="row" aria-hidden="true">
+        <vs-skeleton width="40px" height="40px" />
+        <div class="what"><vs-skeleton width="60%" height="14px" /><vs-skeleton width="40%" height="12px" /></div>
+      </li>
+    }
+  }
+</ol>
+
+@if (hasMore() && !loading()) {
+  <div class="more">
+    <button mat-stroked-button type="button" (click)="loadMore.emit()"><mat-icon>expand_more</mat-icon> Carregar mais</button>
+  </div>
+}

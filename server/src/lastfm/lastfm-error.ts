@@ -18,9 +18,11 @@ export const LastFmErrorCode = {
   TemporaryError: 16,
   SuspendedApiKey: 26,
   RateLimitExceeded: 29,
+  /** Since 2026 most read methods require the API key owner to have Last.fm Pro. */
+  ProRequired: 33,
 } as const;
 
-export type LastFmErrorKind = 'auth' | 'validation' | 'rate-limit' | 'unavailable' | 'configuration' | 'not-found' | 'upstream';
+export type LastFmErrorKind = 'auth' | 'validation' | 'rate-limit' | 'unavailable' | 'configuration' | 'not-found' | 'upstream' | 'pro-required';
 
 interface ErrorPolicy {
   readonly kind: LastFmErrorKind;
@@ -37,6 +39,8 @@ const POLICIES: Readonly<Record<number, ErrorPolicy>> = {
   [LastFmErrorCode.InvalidParameters]: { kind: 'validation', httpStatus: 400, retryable: false },
   [LastFmErrorCode.InvalidResource]: { kind: 'not-found', httpStatus: 404, retryable: false },
   [LastFmErrorCode.RateLimitExceeded]: { kind: 'rate-limit', httpStatus: 429, retryable: true },
+  // Permanent until the key owner subscribes: never retried.
+  [LastFmErrorCode.ProRequired]: { kind: 'pro-required', httpStatus: 403, retryable: false },
   [LastFmErrorCode.ServiceOffline]: { kind: 'unavailable', httpStatus: 503, retryable: true },
   [LastFmErrorCode.TemporaryError]: { kind: 'unavailable', httpStatus: 503, retryable: true },
   [LastFmErrorCode.OperationFailed]: { kind: 'upstream', httpStatus: 502, retryable: false },

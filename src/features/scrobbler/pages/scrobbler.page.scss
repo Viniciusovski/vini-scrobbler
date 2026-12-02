@@ -115,3 +115,25 @@
     width: 100%;
   }
 }
+
+.tab-icon {
+  margin-right: 6px;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.tab-count {
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-small);
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.tab-body {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+}

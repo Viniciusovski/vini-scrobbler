@@ -9,6 +9,8 @@ import { RateLimiter } from './lastfm/rate-limiter.js';
 import type { Logger } from './logging/logger.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
 import { createScrobbleRoutes } from './routes/scrobble.routes.js';
+import { DeezerClient } from './catalog/deezer.client.js';
+import { TrackCatalogService } from './catalog/track-catalog.service.js';
 import { createSpotifyRoutes, type SpotifyIntegration } from './routes/spotify.routes.js';
 import { SessionCipher } from './session/session-cipher.js';
 import { SpotifyApiClient } from './spotify/spotify-api.client.js';
@@ -42,6 +44,7 @@ function createSpotifyIntegration({ config, logger, fetchFn, spotifyRetryBaseDel
     cipher: new SpotifySessionCipher(config.sessionSecret, spotify.sessionMaxAgeSeconds),
     refresher: new SpotifyTokenRefresher(auth),
     sessionMaxAgeSeconds: spotify.sessionMaxAgeSeconds,
+    redirectUri: spotify.redirectUri,
   };
 }
 
@@ -59,6 +62,8 @@ export function createApp(deps: AppDeps): Express {
     ...(lastfmRetryBaseDelayMs !== undefined ? { retryBaseDelayMs: lastfmRetryBaseDelayMs } : {}),
   });
   const lastfm = new LastFmService(client, config.lastfm.authUrl);
+  const deezer = new DeezerClient({ requestTimeoutMs: config.lastfm.requestTimeoutMs, logger, ...(fetchFn ? { fetchFn } : {}) });
+  const catalog = new TrackCatalogService(lastfm, deezer, logger);
   const cipher = new SessionCipher(config.sessionSecret, config.sessionMaxAgeSeconds);
   const secureCookies = config.appBaseUrl.startsWith('https://');
   const spotify = createSpotifyIntegration(deps);
@@ -82,7 +87,7 @@ export function createApp(deps: AppDeps): Express {
     createAuthRoutes({ lastfm, cipher, logger, appBaseUrl: config.appBaseUrl, secureCookies, sessionMaxAgeSeconds: config.sessionMaxAgeSeconds }),
   );
   api.use('/spotify', createSpotifyRoutes({ spotify, logger, appBaseUrl: config.appBaseUrl, secureCookies }));
-  api.use(createScrobbleRoutes({ lastfm, logger, secureCookies }));
+  api.use(createScrobbleRoutes({ lastfm, catalog, logger, secureCookies }));
   api.use((_req, res) => sendError(res, 404, 'not_found', 'Rota não encontrada'));
   api.use(errorHandler(logger));
   app.use('/api', api);

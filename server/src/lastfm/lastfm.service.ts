@@ -1,8 +1,22 @@
-import type { ScrobbleBatchResponseDto, ScrobbleInputDto, SessionUserDto, TrackInfoDto, TrackSuggestionDto } from '../contracts/api.contracts.js';
+import type {
+  RecentScrobblesPageDto,
+  ScrobbleBatchResponseDto,
+  ScrobbleInputDto,
+  SessionUserDto,
+  TrackInfoDto,
+  TrackSuggestionDto,
+} from '../contracts/api.contracts.js';
 import type { LastFmClient } from './lastfm-client.js';
 import { LastFmApiError, LastFmErrorCode } from './lastfm-error.js';
-import { mapScrobbleResponse, mapTrackInfo, mapTrackSearch, mapUserInfo, toScrobbleParams } from './lastfm.mapper.js';
-import type { LfmScrobbleResponse, LfmSessionResponse, LfmTrackInfoResponse, LfmTrackSearchResponse, LfmUserInfoResponse } from './lastfm.types.js';
+import { mapRecentTracks, mapScrobbleResponse, mapTrackInfo, mapTrackSearch, mapUserInfo, toScrobbleParams } from './lastfm.mapper.js';
+import type {
+  LfmRecentTracksResponse,
+  LfmScrobbleResponse,
+  LfmSessionResponse,
+  LfmTrackInfoResponse,
+  LfmTrackSearchResponse,
+  LfmUserInfoResponse,
+} from './lastfm.types.js';
 
 /** Last.fm accepts at most 50 scrobbles per track.scrobble call. */
 export const MAX_SCROBBLES_PER_REQUEST = 50;
@@ -60,6 +74,12 @@ export class LastFmService {
       }
       throw error;
     }
+  }
+
+  /** The user's listening history, newest first (user.getRecentTracks, max 200 per page). */
+  async getRecentTracks(username: string, page: number, limit: number): Promise<RecentScrobblesPageDto> {
+    const response = await this.client.call<LfmRecentTracksResponse>('user.getRecentTracks', { user: username, page: String(page), limit: String(limit) });
+    return mapRecentTracks(response);
   }
 
   async searchTracks(query: string, limit: number): Promise<TrackSuggestionDto[]> {

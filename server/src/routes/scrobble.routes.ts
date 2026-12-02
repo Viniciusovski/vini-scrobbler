@@ -5,9 +5,11 @@ import { parseQueryText, parseScrobbleBatch } from '../http/validation.js';
 import { LastFmApiError } from '../lastfm/lastfm-error.js';
 import type { LastFmService } from '../lastfm/lastfm.service.js';
 import type { Logger } from '../logging/logger.js';
+import type { TrackCatalogService } from '../catalog/track-catalog.service.js';
 
 export interface ScrobbleRoutesDeps {
   readonly lastfm: LastFmService;
+  readonly catalog: TrackCatalogService;
   readonly logger: Logger;
   readonly secureCookies: boolean;
 }
@@ -35,14 +37,26 @@ export function createScrobbleRoutes(deps: ScrobbleRoutesDeps): Router {
     }),
   );
 
+  /** The signed-in user's Last.fm listening history (newest first). Needs Last.fm Pro since 2026. */
+  router.get(
+    '/scrobbles/recent',
+    requireSession,
+    asyncHandler(async (req, res) => {
+      const page = Math.min(1000, Math.max(1, Number.parseInt(String(req.query['page'] ?? '1'), 10) || 1));
+      const limit = Math.min(200, Math.max(1, Number.parseInt(String(req.query['limit'] ?? '50'), 10) || 50));
+      res.setHeader('Cache-Control', 'private, no-cache');
+      res.json(await deps.lastfm.getRecentTracks(req.session!.name, page, limit));
+    }),
+  );
+
   router.get(
     '/tracks/info',
     requireSession,
     asyncHandler(async (req, res) => {
-      const info = await deps.lastfm.getTrackInfo(parseQueryText(req.query['artist'], 'artist'), parseQueryText(req.query['track'], 'track'));
+      const info = await deps.catalog.getTrackInfo(parseQueryText(req.query['artist'], 'artist'), parseQueryText(req.query['track'], 'track'));
       res.setHeader('Cache-Control', 'private, max-age=3600');
       if (!info) {
-        res.status(404).json({ error: { code: 'track_not_found', message: 'Faixa não encontrada no Last.fm', lastfmCode: 6, retryable: false } });
+        res.status(404).json({ error: { code: 'track_not_found', message: 'Faixa não encontrada no catálogo', lastfmCode: null, retryable: false } });
         return;
       }
       res.json(info);
@@ -55,7 +69,7 @@ export function createScrobbleRoutes(deps: ScrobbleRoutesDeps): Router {
     asyncHandler(async (req, res) => {
       const limit = Math.min(20, Math.max(1, Number.parseInt(String(req.query['limit'] ?? '8'), 10) || 8));
       res.setHeader('Cache-Control', 'private, max-age=600');
-      res.json(await deps.lastfm.searchTracks(parseQueryText(req.query['q'], 'q'), limit));
+      res.json(await deps.catalog.searchTracks(parseQueryText(req.query['q'], 'q'), limit));
     }),
   );
 

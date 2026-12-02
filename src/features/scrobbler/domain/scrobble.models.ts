@@ -97,7 +97,13 @@ export interface ScrobbleBatchResult {
   readonly results: readonly ScrobbleItemResult[];
 }
 
+/** Catalogue that answered (Last.fm needs Pro for reads since 2026; Deezer is the fallback). */
+export type CatalogSource = 'lastfm' | 'deezer';
+
+export const CATALOG_LABELS: Readonly<Record<CatalogSource, string>> = { lastfm: 'Last.fm', deezer: 'Deezer' };
+
 export interface TrackMetadata {
+  readonly source: CatalogSource;
   readonly artist: string;
   readonly track: string;
   readonly album: string | null;
@@ -107,6 +113,7 @@ export interface TrackMetadata {
 }
 
 export interface TrackSuggestion {
+  readonly source: CatalogSource;
   readonly artist: string;
   readonly track: string;
   readonly listeners: number | null;
@@ -122,4 +129,30 @@ export function toPayload(item: ScrobbleItem): ScrobblePayload {
     ...(item.album ? { album: item.album } : {}),
     ...(item.albumArtist ? { albumArtist: item.albumArtist } : {}),
   };
+}
+
+/** One play from the user's Last.fm listening history (or, as a fallback, sent by this app). */
+export interface RecentScrobble {
+  readonly artist: string;
+  readonly track: string;
+  readonly album: string | null;
+  /** UNIX seconds; `null` while the track is playing now. */
+  readonly timestamp: number | null;
+  readonly nowPlaying: boolean;
+  readonly imageUrl: string | null;
+  readonly url: string | null;
+}
+
+export interface RecentScrobblesPage {
+  readonly items: readonly RecentScrobble[];
+  readonly page: number;
+  readonly totalPages: number;
+  readonly total: number;
+}
+
+/** What "Copiar para o editor" puts in the scrobble form. */
+export interface TrackDraft {
+  readonly artist: string;
+  readonly track: string;
+  readonly album: string | null;
 }

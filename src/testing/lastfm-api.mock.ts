@@ -4,8 +4,16 @@ import type { AuthUser } from '@features/auth/domain/auth.models';
 import { AuthRepository } from '@features/auth/domain/auth.repository';
 import { HistoryRepository } from '@features/history/domain/history.repository';
 import type { HistoryEntry } from '@features/history/domain/history.models';
-import type { ScrobbleBatchResult, ScrobbleItem, ScrobblePayload, TrackMetadata, TrackSuggestion } from '@features/scrobbler/domain/scrobble.models';
-import { ScrobbleRepository, TrackCatalogRepository } from '@features/scrobbler/domain/scrobble.repository';
+import type {
+  RecentScrobble,
+  RecentScrobblesPage,
+  ScrobbleBatchResult,
+  ScrobbleItem,
+  ScrobblePayload,
+  TrackMetadata,
+  TrackSuggestion,
+} from '@features/scrobbler/domain/scrobble.models';
+import { RecentScrobblesRepository, ScrobbleRepository, TrackCatalogRepository } from '@features/scrobbler/domain/scrobble.repository';
 import { type Observable, of, throwError } from 'rxjs';
 
 /**
@@ -15,6 +23,7 @@ import { type Observable, of, throwError } from 'rxjs';
 export const LASTFM_FIXTURES = {
   user: { name: 'vini', realName: 'Vinicius', profileUrl: 'https://www.last.fm/user/vini', avatarUrl: null, playCount: 4321 } satisfies AuthUser,
   nothingElseMatters: {
+    source: 'lastfm',
     artist: 'Metallica',
     track: 'Nothing Else Matters',
     album: 'Metallica',
@@ -23,8 +32,8 @@ export const LASTFM_FIXTURES = {
     imageUrl: 'https://lastfm.freetls.fastly.net/i/u/300x300/metallica.png',
   } satisfies TrackMetadata,
   suggestions: [
-    { artist: 'Metallica', track: 'Nothing Else Matters', listeners: 2_100_000, imageUrl: null },
-    { artist: 'Apocalyptica', track: 'Nothing Else Matters', listeners: 300_000, imageUrl: null },
+    { source: 'lastfm', artist: 'Metallica', track: 'Nothing Else Matters', listeners: 2_100_000, imageUrl: null },
+    { source: 'lastfm', artist: 'Apocalyptica', track: 'Nothing Else Matters', listeners: 300_000, imageUrl: null },
   ] satisfies TrackSuggestion[],
 };
 
@@ -92,6 +101,40 @@ export class FakeTrackCatalogRepository extends TrackCatalogRepository {
   }
 }
 
+export function makeRecentScrobble(index: number, overrides: Partial<RecentScrobble> = {}): RecentScrobble {
+  return {
+    artist: 'Metallica',
+    track: `Track ${index + 1}`,
+    album: 'Ride the Lightning',
+    timestamp: 1_736_500_000 - index * 300,
+    nowPlaying: false,
+    imageUrl: null,
+    url: `https://www.last.fm/music/Metallica/_/Track+${index + 1}`,
+    ...overrides,
+  };
+}
+
+/** Simulates user.getRecentTracks paging (`perPage` items per page). */
+export class FakeRecentScrobblesRepository extends RecentScrobblesRepository {
+  items: RecentScrobble[] = Array.from({ length: 5 }, (_, i) => makeRecentScrobble(i));
+  failWith: AppError | null = null;
+  readonly calls: number[] = [];
+
+  getRecent(page: number, limit: number): Observable<RecentScrobblesPage> {
+    this.calls.push(page);
+    if (this.failWith) return throwError(() => this.failWith);
+    const start = (page - 1) * limit;
+    return of({ items: this.items.slice(start, start + limit), page, totalPages: Math.max(1, Math.ceil(this.items.length / limit)), total: this.items.length });
+  }
+}
+
+export const proRequiredError = (): AppError =>
+  new AppError('forbidden', 'O Last.fm exige assinatura Pro do dono da API key para este recurso.', {
+    status: 403,
+    code: 'lastfm_pro-required',
+    lastfmCode: 33,
+  });
+
 export class FakeAuthRepository extends AuthRepository {
   user: AuthUser | null = LASTFM_FIXTURES.user;
   failWith: AppError | null = null;
@@ -129,6 +172,7 @@ export interface LastFmMock {
   readonly scrobbles: FakeScrobbleRepository;
   readonly catalog: FakeTrackCatalogRepository;
   readonly history: InMemoryHistoryRepository;
+  readonly recent: FakeRecentScrobblesRepository;
   readonly providers: Provider[];
 }
 
@@ -138,12 +182,15 @@ export function createLastFmMock(): LastFmMock {
   const scrobbles = new FakeScrobbleRepository();
   const catalog = new FakeTrackCatalogRepository();
   const history = new InMemoryHistoryRepository();
+  const recent = new FakeRecentScrobblesRepository();
   return {
     auth,
     scrobbles,
     catalog,
     history,
+    recent,
     providers: [
+      { provide: RecentScrobblesRepository, useValue: recent },
       { provide: AuthRepository, useValue: auth },
       { provide: ScrobbleRepository, useValue: scrobbles },
       { provide: TrackCatalogRepository, useValue: catalog },

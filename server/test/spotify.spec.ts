@@ -426,7 +426,7 @@ describe('BFF Spotify routes', () => {
   it('reports the connection status without calling Spotify', async () => {
     const session = await lastfmLogin();
     const status = await fetch(`${baseUrl}/api/spotify/status`, { headers: { Cookie: session } });
-    assert.deepEqual(await status.json(), { configured: true, connected: false, profile: null });
+    assert.deepEqual(await status.json(), { configured: true, connected: false, profile: null, redirectUri: 'https://app.test/api/spotify/callback' });
     assert.equal(spotify.calls.length, 0);
     assert.equal((await fetch(`${baseUrl}/api/spotify/status`)).status, 401);
   });
@@ -607,6 +607,7 @@ describe('BFF Spotify routes (feature disabled)', () => {
         configured: false,
         connected: false,
         profile: null,
+        redirectUri: null,
       });
       const playlists = await fetch(`${base}/api/spotify/playlists`, { headers: { Cookie: session } });
       assert.equal(playlists.status, 501);

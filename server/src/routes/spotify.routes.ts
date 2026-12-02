@@ -24,6 +24,8 @@ declare module 'express-serve-static-core' {
 
 /** Everything the Spotify routes need when the feature is configured. */
 export interface SpotifyIntegration {
+  /** Exact redirect URI sent to Spotify (must match the Developer Dashboard). */
+  readonly redirectUri: string;
   readonly auth: SpotifyAuthClient;
   readonly service: SpotifyService;
   readonly cipher: SpotifySessionCipher;
@@ -123,11 +125,16 @@ export function createSpotifyRoutes(deps: SpotifyRoutesDeps): Router {
     res.setHeader('Cache-Control', 'no-store');
     const integration = deps.spotify;
     if (!integration) {
-      res.json({ configured: false, connected: false, profile: null } satisfies SpotifyConnectionDto);
+      res.json({ configured: false, connected: false, profile: null, redirectUri: null } satisfies SpotifyConnectionDto);
       return;
     }
     const session = integration.cipher.open(parseCookies(req.headers.cookie)[SPOTIFY_SESSION_COOKIE], req.session!.name);
-    res.json({ configured: true, connected: !!session, profile: session?.profile ?? null } satisfies SpotifyConnectionDto);
+    res.json({
+      configured: true,
+      connected: !!session,
+      profile: session?.profile ?? null,
+      redirectUri: integration.redirectUri,
+    } satisfies SpotifyConnectionDto);
   });
 
   /** Step 1 — full-page redirect to Spotify's consent screen. */

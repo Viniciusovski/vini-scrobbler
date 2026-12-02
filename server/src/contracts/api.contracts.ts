@@ -43,7 +43,11 @@ export interface ScrobbleBatchResponseDto {
   readonly results: readonly ScrobbleResultDto[];
 }
 
+/** Catalogue that answered a lookup (Last.fm needs Pro for reads since 2026; Deezer is the fallback). */
+export type CatalogSource = 'lastfm' | 'deezer';
+
 export interface TrackInfoDto {
+  readonly source: CatalogSource;
   readonly artist: string;
   readonly track: string;
   readonly album: string | null;
@@ -53,10 +57,30 @@ export interface TrackInfoDto {
 }
 
 export interface TrackSuggestionDto {
+  readonly source: CatalogSource;
   readonly artist: string;
   readonly track: string;
   readonly listeners: number | null;
   readonly imageUrl: string | null;
+}
+
+/** One play from the user's Last.fm listening history (user.getRecentTracks). */
+export interface RecentScrobbleDto {
+  readonly artist: string;
+  readonly track: string;
+  readonly album: string | null;
+  /** UNIX seconds; `null` for the track playing right now. */
+  readonly timestamp: number | null;
+  readonly nowPlaying: boolean;
+  readonly imageUrl: string | null;
+  readonly url: string | null;
+}
+
+export interface RecentScrobblesPageDto {
+  readonly items: readonly RecentScrobbleDto[];
+  readonly page: number;
+  readonly totalPages: number;
+  readonly total: number;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -75,6 +99,8 @@ export interface SpotifyConnectionDto {
   readonly configured: boolean;
   readonly connected: boolean;
   readonly profile: SpotifyProfileDto | null;
+  /** Redirect URI the server sends to Spotify; it must be registered verbatim in the Dashboard. */
+  readonly redirectUri: string | null;
 }
 
 export interface SpotifyOwnerDto {
