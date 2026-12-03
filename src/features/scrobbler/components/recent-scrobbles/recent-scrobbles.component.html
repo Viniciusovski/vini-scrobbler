@@ -1,6 +1,6 @@
 <div class="head">
   <p class="muted">
-    @if (notice()) {
+    @if (source() === 'local') {
       {{ total() | number }} scrobble(s) enviados por este app
     } @else {
       {{ total() | number }} scrobble(s) na sua conta do Last.fm
@@ -17,10 +17,6 @@
     </button>
   </div>
 </div>
-
-@if (notice(); as message) {
-  <p class="notice" role="note"><mat-icon aria-hidden="true">info</mat-icon>{{ message }}</p>
-}
 
 @if (error(); as message) {
   <p class="error" role="alert">

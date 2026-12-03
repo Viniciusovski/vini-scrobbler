@@ -1,0 +1,59 @@
+<div class="toolbar">
+  <mat-checkbox [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll()">
+    {{ selected().size | number }} de {{ tracks().length | number }} selecionadas
+    <span class="duration">({{ selectedDurationSeconds() | duration }})</span>
+  </mat-checkbox>
+  <mat-form-field class="filter" subscriptSizing="dynamic">
+    <mat-label>Filtrar músicas</mat-label>
+    <input matInput [value]="filter()" (input)="onFilter($event)" autocomplete="off" />
+    <mat-icon matIconPrefix aria-hidden="true">search</mat-icon>
+  </mat-form-field>
+</div>
+
+<ul class="tracks" aria-label="Músicas">
+  @for (track of pagedTracks(); track track.position) {
+    @let checked = selected().has(track.position);
+    <li class="track" [class.off]="!checked">
+      <mat-checkbox [checked]="checked" (change)="toggle.emit(track.position)" [aria-label]="'Selecionar ' + track.name + ' — ' + track.artists[0]" />
+      @if (track.label) {
+        <span class="number" aria-hidden="true">{{ track.label }}</span>
+      } @else if (track.imageUrl) {
+        <img [src]="track.imageUrl" alt="" width="40" height="40" loading="lazy" />
+      } @else {
+        <span class="cover" aria-hidden="true"><mat-icon>music_note</mat-icon></span>
+      }
+      <span class="what">
+        <span class="name"
+          >{{ track.name }}
+          @if (track.explicit) {
+            <span class="badge" aria-label="Explícita">E</span>
+          }
+        </span>
+        <span class="sub"
+          >{{ track.artists.join(', ') }}
+          @if (track.album && !track.label) {
+            · {{ track.album }}
+          }
+          @if (track.isLocal) {
+            · arquivo local
+          }
+        </span>
+      </span>
+      <span class="time">{{ track.durationMs / 1000 | duration }}</span>
+    </li>
+  } @empty {
+    <li class="empty">Nenhuma música corresponde ao filtro.</li>
+  }
+</ul>
+
+@if (visibleTracks().length > pageSize()) {
+  <mat-paginator
+    [length]="visibleTracks().length"
+    [pageSize]="pageSize()"
+    [pageIndex]="pageIndex()"
+    [hidePageSize]="true"
+    [showFirstLastButtons]="true"
+    (page)="pageIndex.set($event.pageIndex)"
+    aria-label="Páginas de músicas"
+  />
+}

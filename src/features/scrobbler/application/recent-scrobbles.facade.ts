@@ -10,10 +10,6 @@ import { RecentScrobblesRepository } from '../domain/scrobble.repository';
 /** `lastfm`: the account history from Last.fm. `local`: plays sent by this app (fallback). */
 export type RecentScrobblesSource = 'lastfm' | 'local';
 
-export const PRO_REQUIRED_NOTICE =
-  'O Last.fm passou a exigir assinatura Pro do dono da API key para que apps leiam o histórico da conta. ' +
-  'Enquanto isso, a lista mostra os scrobbles enviados por este app.';
-
 interface RemotePage {
   readonly items: readonly RecentScrobble[];
   readonly total: number;
@@ -46,7 +42,6 @@ export class RecentScrobblesFacade {
   readonly loading = this.loadingState.asReadonly();
   readonly error = this.errorState.asReadonly();
   readonly loaded = this.loadedState.asReadonly();
-  readonly notice = computed(() => (this.sourceState() === 'local' ? PRO_REQUIRED_NOTICE : null));
 
   /** Plays sent by this app that Last.fm accepted, newest first. */
   private readonly localItems = computed<readonly RecentScrobble[]>(() =>

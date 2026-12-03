@@ -1,23 +1,21 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, inject, input, signal, viewChild, type OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatStepper, MatStepperModule } from '@angular/material/stepper';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { NotificationService } from '@core/notifications/notification.service';
-import { ScrobblePreviewComponent } from '@features/scrobbler/components/scrobble-preview/scrobble-preview.component';
-import { SubmissionProgressComponent } from '@features/scrobbler/components/submission-progress/submission-progress.component';
-import { DurationPipe } from '@shared/pipes/duration.pipe';
+import { RunPreviewComponent } from '@features/scrobbler/components/run-preview/run-preview.component';
+import { RunSendComponent } from '@features/scrobbler/components/run-send/run-send.component';
 import { ConfirmService } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { firstValueFrom, map } from 'rxjs';
 import { SpotifyPlaylistFacade } from '../application/spotify-playlist.facade';
-import { PlaylistOptionsComponent } from '../components/playlist-options/playlist-options.component';
+import { RepeatOptionsComponent } from '@features/scrobbler/components/repeat-options/repeat-options.component';
 import { PlaylistPickerComponent } from '../components/playlist-picker/playlist-picker.component';
 import { SpotifyConnectCardComponent } from '../components/spotify-connect-card/spotify-connect-card.component';
 import { TrackSelectionComponent } from '../components/track-selection/track-selection.component';
-import { SPOTIFY_CALLBACK_MESSAGES, isSpotifyCallbackError, type PlaylistScrobbleOptions } from '../domain/spotify.models';
+import { SPOTIFY_CALLBACK_MESSAGES, isSpotifyCallbackError, type TrackListOptions } from '../domain/spotify.models';
 
 /** Stepper indexes, in the order of the business flow. */
 export const Step = { Connect: 0, Playlist: 1, Tracks: 2, Options: 3, Preview: 4, Send: 5 } as const;
@@ -26,19 +24,15 @@ export const Step = { Connect: 0, Playlist: 1, Tracks: 2, Options: 3, Preview: 4
 @Component({
   selector: 'vs-spotify-playlist-page',
   imports: [
-    DatePipe,
-    DecimalPipe,
-    DurationPipe,
-    RouterLink,
     MatButtonModule,
     MatIconModule,
     MatStepperModule,
     SpotifyConnectCardComponent,
     PlaylistPickerComponent,
     TrackSelectionComponent,
-    PlaylistOptionsComponent,
-    ScrobblePreviewComponent,
-    SubmissionProgressComponent,
+    RepeatOptionsComponent,
+    RunPreviewComponent,
+    RunSendComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './spotify-playlist.page.html',
@@ -69,6 +63,8 @@ export class SpotifyPlaylistPage implements OnInit {
   private readonly stepper = viewChild.required(MatStepper);
 
   protected readonly activePlaylistId = computed(() => this.facade.playlist()?.id ?? null);
+  /** A playlist was picked (loading, loaded or failed): the tracks step shows its state. */
+  protected readonly playlistChosen = computed(() => !!this.facade.playlist() || this.facade.playlistLoading() || !!this.facade.playlistError());
 
   constructor() {
     // The stepper is linear: it only accepts a new index once the previous steps are marked
@@ -101,11 +97,7 @@ export class SpotifyPlaylistPage implements OnInit {
 
   protected async disconnect(): Promise<void> {
     const confirmed = await firstValueFrom(
-      this.confirm.confirm({
-        title: 'Desconectar Spotify',
-        message: 'Remover a conexão com o Spotify deste navegador? Você pode conectar novamente a qualquer momento.',
-        confirmLabel: 'Desconectar',
-      }),
+      this.confirm.confirm({ title: 'Desconectar Spotify', message: 'Remover a conexão com o Spotify?', confirmLabel: 'Desconectar' }),
     );
     if (!confirmed) return;
     await this.spotify.disconnect();
@@ -122,7 +114,7 @@ export class SpotifyPlaylistPage implements OnInit {
     if (this.facade.openPlaylist(reference)) this.step.set(Step.Tracks);
   }
 
-  protected onOptionsChanged(changes: Partial<PlaylistScrobbleOptions>): void {
+  protected onOptionsChanged(changes: Partial<TrackListOptions>): void {
     this.facade.setOptions(changes);
   }
 
@@ -136,7 +128,7 @@ export class SpotifyPlaylistPage implements OnInit {
     const confirmed = await firstValueFrom(
       this.confirm.confirm({
         title: 'Enviar para o Last.fm',
-        message: `Enviar ${total} scrobble(s) para a sua conta do Last.fm? Scrobbles enviados só podem ser removidos manualmente no site do Last.fm.`,
+        message: `Enviar ${total} scrobble(s) para a sua conta do Last.fm?`,
         confirmLabel: 'Enviar',
       }),
     );

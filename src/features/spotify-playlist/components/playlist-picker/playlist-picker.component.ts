@@ -4,7 +4,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { SkeletonComponent } from '@shared/ui/skeleton/skeleton.component';
 import { parsePlaylistReference } from '../../domain/playlist-reference';
 import type { PlaylistSummary } from '../../domain/spotify.models';
@@ -12,7 +11,7 @@ import type { PlaylistSummary } from '../../domain/spotify.models';
 /** Step 2: paste a playlist link or pick one of the user's playlists. Presentational only. */
 @Component({
   selector: 'vs-playlist-picker',
-  imports: [DecimalPipe, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTooltipModule, SkeletonComponent],
+  imports: [DecimalPipe, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './playlist-picker.component.html',
   styleUrl: './playlist-picker.component.scss',

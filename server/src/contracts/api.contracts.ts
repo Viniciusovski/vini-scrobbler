@@ -64,6 +64,54 @@ export interface TrackSuggestionDto {
   readonly imageUrl: string | null;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Album catalogue (Deezer): artist discographies and album search for the album scrobbler.
+// ---------------------------------------------------------------------------------------------
+
+export interface ArtistDto {
+  readonly id: string;
+  readonly name: string;
+  readonly imageUrl: string | null;
+  readonly albumCount: number | null;
+  readonly fans: number | null;
+}
+
+/** Deezer record types: `album`, `single`, `ep`, `compile`. */
+export interface AlbumSummaryDto {
+  readonly id: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly imageUrl: string | null;
+  /** ISO date (yyyy-mm-dd). */
+  readonly releaseDate: string | null;
+  readonly recordType: string;
+  readonly trackCount: number | null;
+}
+
+export interface AlbumPageDto {
+  readonly items: readonly AlbumSummaryDto[];
+  readonly total: number;
+  /** Index of the next page, or `null` on the last page. */
+  readonly nextIndex: number | null;
+}
+
+export interface AlbumTrackDto {
+  /** 0-based position in the album (stable key for selection). */
+  readonly position: number;
+  /** Track number on its disc. */
+  readonly number: number;
+  readonly disc: number;
+  readonly title: string;
+  readonly artist: string;
+  readonly durationSeconds: number;
+}
+
+export interface AlbumDetailsDto extends AlbumSummaryDto {
+  readonly durationSeconds: number | null;
+  readonly externalUrl: string | null;
+  readonly tracks: readonly AlbumTrackDto[];
+}
+
 /** One play from the user's Last.fm listening history (user.getRecentTracks). */
 export interface RecentScrobbleDto {
   readonly artist: string;

@@ -4,7 +4,7 @@ import { LastFmApiError } from '../lastfm/lastfm-error.js';
 import type { Logger } from '../logging/logger.js';
 import type { SessionCipher, SessionPayload } from '../session/session-cipher.js';
 import { SpotifyApiError } from '../spotify/spotify-error.js';
-import { CatalogUnavailableError } from '../catalog/deezer.client.js';
+import { CatalogNotFoundError, CatalogUnavailableError } from '../catalog/deezer.client.js';
 import { parseCookies } from './cookies.js';
 import { ValidationError } from './validation.js';
 
@@ -130,6 +130,10 @@ export function errorHandler(logger: Logger) {
             ? 'O Last.fm exige assinatura Pro do dono da API key para este recurso.'
             : error.message;
       sendError(res, error.httpStatus, `lastfm_${error.kind}`, message, error.code, error.retryable);
+      return;
+    }
+    if (error instanceof CatalogNotFoundError) {
+      sendError(res, 404, 'catalog_not_found', error.message);
       return;
     }
     if (error instanceof CatalogUnavailableError) {

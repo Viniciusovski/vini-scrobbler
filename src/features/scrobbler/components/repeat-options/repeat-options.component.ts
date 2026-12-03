@@ -12,8 +12,8 @@ import { MatTimepickerModule } from '@angular/material/timepicker';
 import { CLOCK } from '@core/browser/browser.tokens';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
 import { combineDateAndTime, floorToMinutes } from '@shared/utils/time.utils';
-import type { PlaylistScrobblePlan } from '../../domain/playlist-scrobble-planner';
-import type { PlaylistScrobbleOptions, PlaylistTimingMode } from '../../domain/spotify.models';
+import type { TrackListPlan } from '../../domain/track-list-planner';
+import type { TimingMode, TrackListOptions } from '../../domain/track-list.models';
 
 /** Default anchor for the custom modes: one hour ago, rounded to 5 minutes. */
 export function defaultAnchor(now: Date): Date {
@@ -22,7 +22,7 @@ export function defaultAnchor(now: Date): Date {
 
 /** Step 4: repetitions and timeline anchor, with a live estimate. Emits option changes only. */
 @Component({
-  selector: 'vs-playlist-options',
+  selector: 'vs-repeat-options',
   imports: [
     DatePipe,
     DecimalPipe,
@@ -37,26 +37,26 @@ export function defaultAnchor(now: Date): Date {
     MatTimepickerModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './playlist-options.component.html',
-  styleUrl: './playlist-options.component.scss',
+  templateUrl: './repeat-options.component.html',
+  styleUrl: './repeat-options.component.scss',
 })
-export class PlaylistOptionsComponent {
+export class RepeatOptionsComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly today = inject(CLOCK)();
 
-  readonly options = input.required<PlaylistScrobbleOptions>();
-  readonly estimate = input.required<PlaylistScrobblePlan>();
+  readonly options = input.required<TrackListOptions>();
+  readonly estimate = input.required<TrackListPlan>();
   readonly maxRepetitions = input.required<number>();
   readonly disabled = input(false);
 
-  readonly changed = output<Partial<PlaylistScrobbleOptions>>();
+  readonly changed = output<Partial<TrackListOptions>>();
   readonly preview = output<void>();
 
   private readonly defaultAnchor = defaultAnchor(this.today);
 
   protected readonly form = this.fb.group({
     repetitions: [1, [Validators.required, Validators.min(1)]],
-    mode: this.fb.control<PlaylistTimingMode>('end-now'),
+    mode: this.fb.control<TimingMode>('end-now'),
     date: this.fb.control<Date | null>(this.defaultAnchor),
     time: this.fb.control<Date | null>(this.defaultAnchor),
     gapSeconds: [0, [Validators.required, Validators.min(0), Validators.max(3600)]],

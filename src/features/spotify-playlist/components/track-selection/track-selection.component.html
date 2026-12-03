@@ -3,11 +3,11 @@
     <vs-skeleton width="96px" height="96px" />
     <div class="info"><vs-skeleton width="60%" height="22px" /><vs-skeleton width="40%" height="14px" /></div>
   </div>
-  <ul class="tracks" aria-hidden="true">
+  <div class="skeleton-list" aria-hidden="true">
     @for (i of skeletons; track i) {
-      <li class="track"><vs-skeleton width="20px" height="20px" /><vs-skeleton width="40px" height="40px" /><vs-skeleton width="70%" height="14px" /></li>
+      <vs-skeleton height="44px" />
     }
-  </ul>
+  </div>
 } @else if (error(); as message) {
   <div class="error" role="alert">
     <mat-icon aria-hidden="true">{{ errorCode() === 'spotify_playlist_forbidden' ? 'lock' : 'error' }}</mat-icon>
@@ -35,7 +35,7 @@
         <p class="desc">{{ p.description }}</p>
       }
     </div>
-    <button mat-icon-button type="button" (click)="reload.emit()" aria-label="Recarregar playlist" matTooltip="Recarregar do Spotify">
+    <button mat-icon-button type="button" (click)="reload.emit()" aria-label="Recarregar playlist" matTooltip="Recarregar">
       <mat-icon>refresh</mat-icon>
     </button>
   </div>
@@ -43,71 +43,18 @@
   @if (limitWarning(); as warning) {
     <p class="warning" role="status"><mat-icon aria-hidden="true">warning</mat-icon>{{ warning }}</p>
   }
-  @if (p.skipped.episodes || p.skipped.unavailable) {
-    <p class="note" role="note">
-      <mat-icon aria-hidden="true">info</mat-icon>
-      Ignorados: {{ p.skipped.episodes }} episódio(s) de podcast e {{ p.skipped.unavailable }} item(ns) indisponível(is).
-    </p>
-  }
 
   @if (p.tracks.length === 0) {
-    <p class="note">Esta playlist não tem músicas que possam ser scrobbladas.</p>
+    <p class="error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>Esta playlist não tem músicas.</p>
   } @else {
-    <div class="toolbar">
-      <mat-checkbox [checked]="allSelected()" [indeterminate]="selected().size > 0 && !allSelected()" (change)="toggleAll()">
-        {{ selected().size | number }} de {{ p.tracks.length | number }} selecionadas
-        <span class="duration">({{ selectedDurationSeconds() | duration }})</span>
-      </mat-checkbox>
-      <mat-form-field class="filter" subscriptSizing="dynamic">
-        <mat-label>Filtrar músicas</mat-label>
-        <input matInput [value]="filter()" (input)="onFilter($event)" autocomplete="off" />
-        <mat-icon matIconPrefix aria-hidden="true">search</mat-icon>
-      </mat-form-field>
-    </div>
-    <ul class="tracks" aria-label="Músicas da playlist">
-      @for (track of pagedTracks(); track track.position) {
-        @let checked = selected().has(track.position);
-        <li class="track" [class.off]="!checked">
-          <mat-checkbox [checked]="checked" (change)="toggle.emit(track.position)" [aria-label]="'Selecionar ' + track.name + ' — ' + track.artists[0]" />
-          @if (track.imageUrl) {
-            <img [src]="track.imageUrl" alt="" width="40" height="40" loading="lazy" />
-          } @else {
-            <span class="cover small" aria-hidden="true"><mat-icon>music_note</mat-icon></span>
-          }
-          <span class="what">
-            <span class="name"
-              >{{ track.name }}
-              @if (track.explicit) {
-                <span class="badge" aria-label="Explícita">E</span>
-              }
-            </span>
-            <span class="sub"
-              >{{ track.artists.join(', ') }}
-              @if (track.album) {
-                · {{ track.album }}
-              }
-              @if (track.isLocal) {
-                · arquivo local
-              }
-            </span>
-          </span>
-          <span class="time">{{ track.durationMs / 1000 | duration }}</span>
-        </li>
-      } @empty {
-        <li class="note">Nenhuma música corresponde ao filtro.</li>
-      }
-    </ul>
-    @if (visibleTracks().length > pageSize()) {
-      <mat-paginator
-        [length]="visibleTracks().length"
-        [pageSize]="pageSize()"
-        [pageIndex]="pageIndex()"
-        [hidePageSize]="true"
-        [showFirstLastButtons]="true"
-        (page)="pageIndex.set($event.pageIndex)"
-        aria-label="Páginas de músicas"
-      />
-    }
+    <vs-track-picker
+      [tracks]="p.tracks"
+      [selected]="selected()"
+      [pageSize]="pageSize()"
+      (toggle)="toggle.emit($event)"
+      (selectAll)="selectAll.emit()"
+      (clearSelection)="clearSelection.emit()"
+    />
   }
 
   <div class="actions">

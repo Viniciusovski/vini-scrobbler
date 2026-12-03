@@ -21,7 +21,6 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-.notice,
 .error {
   display: flex;
   gap: 8px;
@@ -30,15 +29,6 @@
   padding: 10px 14px;
   border-radius: 12px;
   font: var(--mat-sys-body-medium);
-}
-
-.notice {
-  background: color-mix(in srgb, var(--vs-warning) 12%, transparent);
-
-  mat-icon {
-    color: var(--vs-warning);
-    flex: none;
-  }
 }
 
 .error {

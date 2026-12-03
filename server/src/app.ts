@@ -8,6 +8,7 @@ import { LastFmService } from './lastfm/lastfm.service.js';
 import { RateLimiter } from './lastfm/rate-limiter.js';
 import type { Logger } from './logging/logger.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
+import { createCatalogRoutes } from './routes/catalog.routes.js';
 import { createScrobbleRoutes } from './routes/scrobble.routes.js';
 import { DeezerClient } from './catalog/deezer.client.js';
 import { TrackCatalogService } from './catalog/track-catalog.service.js';
@@ -87,6 +88,7 @@ export function createApp(deps: AppDeps): Express {
     createAuthRoutes({ lastfm, cipher, logger, appBaseUrl: config.appBaseUrl, secureCookies, sessionMaxAgeSeconds: config.sessionMaxAgeSeconds }),
   );
   api.use('/spotify', createSpotifyRoutes({ spotify, logger, appBaseUrl: config.appBaseUrl, secureCookies }));
+  api.use('/catalog', createCatalogRoutes({ deezer }));
   api.use(createScrobbleRoutes({ lastfm, catalog, logger, secureCookies }));
   api.use((_req, res) => sendError(res, 404, 'not_found', 'Rota não encontrada'));
   api.use(errorHandler(logger));

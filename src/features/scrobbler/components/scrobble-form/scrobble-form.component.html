@@ -81,7 +81,6 @@
       <mat-label>Quantidade de scrobbles</mat-label>
       <input matInput type="number" inputmode="numeric" formControlName="quantity" min="1" [max]="rules.maxQuantityPerTrack" required />
       <mat-icon matIconPrefix aria-hidden="true">repeat</mat-icon>
-      <mat-hint>Máx. {{ rules.maxQuantityPerTrack }}</mat-hint>
       @if (errorFor('quantity'); as e) {
         <mat-error>{{ e }}</mat-error>
       }
@@ -91,7 +90,7 @@
       <mat-label>Duração da faixa</mat-label>
       <input matInput formControlName="duration" (input)="onDurationInput()" inputmode="numeric" required />
       <mat-icon matIconPrefix aria-hidden="true">timer</mat-icon>
-      <mat-hint>m:ss — preenchida pelo Last.fm</mat-hint>
+      <mat-hint>m:ss</mat-hint>
       @if (errorFor('duration'); as e) {
         <mat-error>{{ e }}</mat-error>
       }

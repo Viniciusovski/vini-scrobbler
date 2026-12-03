@@ -3,6 +3,7 @@
 Scrobbles manuais **em massa** para o Last.fm, de dois jeitos:
 
 - **Scrobbler**: você informa a faixa, a data/hora e **quantas vezes** ela foi ouvida. O app calcula os horários, mostra uma prévia editável e envia ao Last.fm em lotes.
+- **Album Scrobbler**: você busca um artista (e navega pela discografia) ou um álbum, escolhe as músicas e define repetições e horários. O catálogo vem do Deezer (público, sem chave).
 - **Spotify Playlist Scrobbler**: você conecta o Spotify, escolhe uma playlist, seleciona as músicas e define quantas vezes a seleção foi ouvida (10 músicas × 5 = 50 scrobbles). Os horários seguem a duração real de cada faixa.
 
 ```
@@ -145,6 +146,13 @@ Os diagramas completos estão em [docs/SPOTIFY-PLAYLIST-SCROBBLER.md](docs/SPOTI
 > - as **sugestões e a duração** vêm do catálogo público do **Deezer** (sem chave e sem dados da sua conta: só o texto digitado é enviado);
 > - o **Histórico de scrobbles** mostra os scrobbles enviados por este app, com um aviso. Com Pro, ele mostra o histórico completo da conta, automaticamente.
 
+### Album Scrobbler
+
+1. Menu lateral → **Album Scrobbler**.
+2. Escolha **Artista** ou **Álbum** e digite o nome (a busca roda enquanto você digita, ou com Enter).
+3. Em **Artista**, clique no artista para ver a discografia (paginada de 50 em 50, com tipo e ano de cada lançamento). Em **Álbum**, os resultados aparecem direto.
+4. Clique no álbum, revise as músicas, defina repetições e horário, gere a prévia e envie, como nas playlists.
+
 ### Spotify Playlist Scrobbler
 
 1. Menu lateral → **Spotify Playlist Scrobbler** → **Conectar Spotify**.
@@ -167,7 +175,7 @@ Os diagramas completos estão em [docs/SPOTIFY-PLAYLIST-SCROBBLER.md](docs/SPOTI
 | `npm run test:api:coverage` | Os mesmos, com cobertura mínima de 80% |
 | `npm run test:all` | BFF + frontend |
 
-Última execução: **227 testes de frontend** (cobertura 96,4% statements · 89,8% branches · 96,5% functions · 97,1% lines) e **94 do BFF**.
+Última execução: **252 testes de frontend** (cobertura 96,1% statements · 89,7% branches) e **103 do BFF**.
 
 ## Qualidade de código
 

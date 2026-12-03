@@ -20,23 +20,23 @@ export interface ScrobbleRules {
   readonly batchRetries: number;
   readonly batchRetryBaseDelayMs: number;
   readonly batchRetryMaxDelayMs: number;
-}
-
-export interface SpotifyPlaylistRules {
-  /** Tracks shown per page in the selection list (large playlists stay light in memory/DOM). */
-  readonly trackPageSize: number;
-  /** Business rule RN06: how many times the selection can be repeated. */
+  /** How many times a list of tracks (playlist, album) can be repeated in one run. */
   readonly maxRepetitions: number;
-  /** `GET /me/playlists` page size (Spotify maximum: 50). */
-  readonly playlistPageSize: number;
-  /** In-memory cache of loaded playlists (contents rarely change within minutes). */
-  readonly playlistCacheTtlMs: number;
-  readonly maxCachedPlaylists: number;
   /**
    * Safety margin kept away from Last.fm's 14-day window, so a preview generated now is still
    * valid when the last batch is sent minutes later (RN12).
    */
   readonly pastSafetyMarginMinutes: number;
+}
+
+export interface SpotifyPlaylistRules {
+  /** Tracks shown per page in the selection list (large playlists stay light in memory/DOM). */
+  readonly trackPageSize: number;
+  /** `GET /me/playlists` page size (Spotify maximum: 50). */
+  readonly playlistPageSize: number;
+  /** In-memory cache of loaded playlists (contents rarely change within minutes). */
+  readonly playlistCacheTtlMs: number;
+  readonly maxCachedPlaylists: number;
 }
 
 export interface HttpRetryRules {
@@ -72,15 +72,15 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
     batchRetries: 2,
     batchRetryBaseDelayMs: 3_000,
     batchRetryMaxDelayMs: 30_000,
+    maxRepetitions: 50,
+    pastSafetyMarginMinutes: 30,
   },
   http: { maxRetries: 3, baseDelayMs: 800, maxDelayMs: 10_000 },
   spotify: {
     trackPageSize: 50,
-    maxRepetitions: 50,
     playlistPageSize: 50,
     playlistCacheTtlMs: 5 * 60_000,
     maxCachedPlaylists: 20,
-    pastSafetyMarginMinutes: 30,
   },
   history: { maxEntries: 100, maxItemsPerEntry: 3_000, pageSize: 50 },
 };

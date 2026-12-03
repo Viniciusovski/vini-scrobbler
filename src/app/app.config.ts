@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
-import { MatPaginatorIntl } from '@angular/material/paginator';
 import { MatIconRegistry } from '@angular/material/icon';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { GlobalErrorHandler } from '@core/errors/global-error-handler';
@@ -21,7 +20,6 @@ import { errorInterceptor } from '@core/http/error.interceptor';
 import { loggingInterceptor } from '@core/http/logging.interceptor';
 import { retryInterceptor } from '@core/http/retry.interceptor';
 import { PtBrDateAdapter } from '@core/i18n/pt-br-date-adapter';
-import { PtBrPaginatorIntl } from '@core/i18n/pt-br-paginator-intl';
 import { ThemeService } from '@core/theme/theme.service';
 import { AuthFacade } from '@features/auth/application/auth.facade';
 import { HttpAuthRepository } from '@features/auth/data/http-auth.repository';
@@ -32,6 +30,8 @@ import { HttpRecentScrobblesRepository, HttpScrobbleRepository, HttpTrackCatalog
 import { RecentScrobblesRepository, ScrobbleRepository, TrackCatalogRepository } from '@features/scrobbler/domain/scrobble.repository';
 import { HttpSpotifyRepository } from '@features/spotify-playlist/data/http-spotify.repository';
 import { SpotifyRepository } from '@features/spotify-playlist/domain/spotify.repository';
+import { HttpAlbumCatalogRepository } from '@features/album-scrobbler/data/http-album-catalog.repository';
+import { AlbumCatalogRepository } from '@features/album-scrobbler/domain/album-catalog.repository';
 import { routes } from './app.routes';
 
 registerLocaleData(localePt);
@@ -54,7 +54,6 @@ export const appConfig: ApplicationConfig = {
     { provide: MAT_DATE_LOCALE, useValue: 'pt-BR' },
     provideNativeDateAdapter(),
     { provide: DateAdapter, useClass: PtBrDateAdapter },
-    { provide: MatPaginatorIntl, useClass: PtBrPaginatorIntl },
     { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },
 
     { provide: AuthRepository, useClass: HttpAuthRepository },
@@ -62,6 +61,7 @@ export const appConfig: ApplicationConfig = {
     { provide: TrackCatalogRepository, useClass: HttpTrackCatalogRepository },
     { provide: RecentScrobblesRepository, useClass: HttpRecentScrobblesRepository },
     { provide: SpotifyRepository, useClass: HttpSpotifyRepository },
+    { provide: AlbumCatalogRepository, useClass: HttpAlbumCatalogRepository },
     // IndexedDB (large quota) with automatic localStorage fallback and migration.
     { provide: HistoryRepository, useExisting: IndexedDbHistoryRepository },
 

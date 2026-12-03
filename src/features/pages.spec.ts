@@ -191,8 +191,8 @@ describe('pages', () => {
       const fixture = TestBed.createComponent(ShellComponent);
       await render(fixture);
       const links = Array.from<HTMLAnchorElement>(fixture.nativeElement.querySelectorAll('nav[aria-label="Principal"] a'));
-      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/scrobble', '/spotify']);
-      expect(links[1]!.textContent).toContain('Spotify Playlist Scrobbler');
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/scrobble', '/albums', '/spotify']);
+      expect(links[2]!.textContent).toContain('Spotify Playlist Scrobbler');
       // Wide layout: the menu is always visible and there is no hamburger.
       expect(fixture.nativeElement.querySelector('.menu-toggle')).toBeNull();
     });

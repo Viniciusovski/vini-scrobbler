@@ -1,24 +1,24 @@
 <header class="page-header">
   <h1>Spotify Playlist Scrobbler</h1>
-  <p class="subtitle">Escolha uma playlist do Spotify, defina quantas vezes ela foi ouvida, revise a prévia e envie os scrobbles ao Last.fm.</p>
+  <p class="subtitle">Escolha uma playlist, defina as repetições, revise e envie.</p>
 </header>
 
 <section class="card">
   <mat-stepper
     #stepper
+    class="vs-stepper"
     [linear]="true"
     [orientation]="vertical() ? 'vertical' : 'horizontal'"
     (selectionChange)="step.set($event.selectedIndex)"
     [animationDuration]="'200ms'"
     aria-label="Etapas do envio de playlist"
   >
-    <mat-step [completed]="spotify.isConnected()" [editable]="!facade.isSubmitting()" label="Conectar Spotify">
+    <mat-step [completed]="spotify.isConnected()" [editable]="!facade.isSubmitting()" label="Conectar">
       <vs-spotify-connect-card
         [status]="spotify.status()"
         [profile]="spotify.profile()"
         [error]="connectError()"
         [busy]="connecting()"
-        [redirectUri]="spotify.redirectUri()"
         (connect)="connect()"
         (disconnect)="disconnect()"
         (retry)="retryConnection()"
@@ -26,7 +26,7 @@
       />
     </mat-step>
 
-    <mat-step [completed]="!!facade.playlist()" [editable]="!facade.isSubmitting()" label="Selecionar playlist">
+    <mat-step [completed]="playlistChosen()" [editable]="!facade.isSubmitting()" label="Playlist">
       @if (step() === Step.Playlist) {
         <vs-playlist-picker
           [playlists]="facade.library().value.items"
@@ -42,7 +42,7 @@
       }
     </mat-step>
 
-    <mat-step [completed]="facade.selectionCount() > 0 && !!facade.playlist()" [editable]="!facade.isSubmitting()" label="Visualizar músicas">
+    <mat-step [completed]="facade.selectionCount() > 0 && !!facade.playlist()" [editable]="!facade.isSubmitting()" label="Músicas">
       <vs-track-selection
         [playlist]="facade.playlist()"
         [loading]="facade.playlistLoading()"
@@ -64,10 +64,10 @@
 
     <mat-step [completed]="facade.estimate().valid" [editable]="!facade.isSubmitting()" label="Repetições">
       @if (step() === Step.Options) {
-        <vs-playlist-options
+        <vs-repeat-options
           [options]="facade.options()"
           [estimate]="facade.estimate()"
-          [maxRepetitions]="facade.rules.maxRepetitions"
+          [maxRepetitions]="facade.maxRepetitions"
           [disabled]="facade.isSubmitting()"
           (changed)="onOptionsChanged($event)"
           (preview)="generatePreview()"
@@ -76,70 +76,28 @@
     </mat-step>
 
     <mat-step [completed]="facade.hasPreview()" [editable]="!facade.isSubmitting()" label="Prévia">
-      @let counts = facade.counts();
-      @if (facade.stats(); as stats) {
-        <dl class="stats" aria-label="Resumo da prévia">
-          <div>
-            <dt>Total de scrobbles</dt>
-            <dd class="primary">{{ counts.total | number }}</dd>
-          </div>
-          <div>
-            <dt>Músicas × repetições</dt>
-            <dd>{{ stats.tracks }} × {{ stats.repetitions }}</dd>
-          </div>
-          <div>
-            <dt>Período</dt>
-            <dd class="small">{{ stats.start * 1000 | date: 'dd/MM HH:mm' }} → {{ stats.end * 1000 | date: 'dd/MM HH:mm' }}</dd>
-          </div>
-          <div>
-            <dt>Tempo de audição</dt>
-            <dd class="small">{{ stats.spanSeconds | duration }}</dd>
-          </div>
-        </dl>
-      }
-      <vs-scrobble-preview [items]="facade.items()" [locked]="facade.isSubmitting()" (remove)="facade.removeItem($event)" />
-      <div class="step-actions">
-        <button mat-button type="button" (click)="step.set(Step.Options)">Voltar</button>
-        <button mat-flat-button type="button" (click)="step.set(Step.Send)" [disabled]="counts.total === 0">Continuar para envio</button>
-      </div>
+      <vs-run-preview
+        [stats]="facade.stats()"
+        [items]="facade.items()"
+        [locked]="facade.isSubmitting()"
+        (remove)="facade.removeItem($event)"
+        (back)="step.set(Step.Options)"
+        (next)="step.set(Step.Send)"
+      />
     </mat-step>
 
-    <mat-step label="Enviar para Last.fm">
-      @let sendCounts = facade.counts();
-      @if (facade.issues().length) {
-        <ul class="issues">
-          @for (issue of facade.issues(); track issue.code) {
-            <li role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ issue.message }}</li>
-          }
-        </ul>
-      }
-
-      @if (facade.phase() !== 'idle') {
-        <vs-submission-progress [progress]="facade.progress()" [phase]="facade.phase()" [haltReason]="facade.haltReason()" (cancel)="facade.cancel()" />
-      } @else {
-        <p class="ready">
-          <mat-icon aria-hidden="true">cloud_upload</mat-icon>
-          {{ sendCounts.sendable | number }} scrobble(s) prontos. O envio é feito em lotes de 50, respeitando os limites da API do Last.fm; você pode cancelar a
-          qualquer momento.
-        </p>
-      }
-
-      <div class="step-actions">
-        @if (facade.phase() === 'finished') {
-          <a mat-button routerLink="/scrobble" [queryParams]="{ tab: 'historico' }"><mat-icon>history</mat-icon> Ver histórico de scrobbles</a>
-          <button mat-stroked-button type="button" (click)="newRun()">Novo envio</button>
-        }
-        @if (facade.canSubmit()) {
-          <button mat-flat-button type="button" class="submit" (click)="submit()">
-            <mat-icon>send</mat-icon>
-            @if (sendCounts.failed > 0 && sendCounts.pending === 0) {
-              Reenviar {{ sendCounts.failed | number }} com falha
-            } @else {
-              Enviar {{ sendCounts.sendable | number }} scrobble(s)
-            }
-          </button>
-        }
-      </div>
+    <mat-step label="Enviar">
+      <vs-run-send
+        [issues]="facade.issues()"
+        [phase]="facade.phase()"
+        [progress]="facade.progress()"
+        [haltReason]="facade.haltReason()"
+        [counts]="facade.counts()"
+        [canSubmit]="facade.canSubmit()"
+        (submit)="submit()"
+        (cancel)="facade.cancel()"
+        (newRun)="newRun()"
+      />
     </mat-step>
   </mat-stepper>
 </section>

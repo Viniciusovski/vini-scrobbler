@@ -1,0 +1,159 @@
+<header class="page-header">
+  <h1>Album Scrobbler</h1>
+  <p class="subtitle">Busque um artista ou álbum, escolha as músicas, defina as repetições e envie.</p>
+</header>
+
+<section class="card">
+  <mat-stepper
+    #stepper
+    class="vs-stepper"
+    [linear]="true"
+    [orientation]="vertical() ? 'vertical' : 'horizontal'"
+    (selectionChange)="step.set($event.selectedIndex)"
+    [animationDuration]="'200ms'"
+    aria-label="Etapas do envio de álbum"
+  >
+    <mat-step [completed]="albumChosen()" [editable]="!facade.isSubmitting()" label="Buscar">
+      <form class="search" (submit)="searchNow($event, query.value)">
+        <mat-button-toggle-group [value]="facade.mode()" (change)="setMode($event.value)" aria-label="Buscar por" class="mode">
+          <mat-button-toggle value="artist"><mat-icon aria-hidden="true">person</mat-icon> Artista</mat-button-toggle>
+          <mat-button-toggle value="album"><mat-icon aria-hidden="true">album</mat-icon> Álbum</mat-button-toggle>
+        </mat-button-toggle-group>
+        <mat-form-field class="query" subscriptSizing="dynamic">
+          <mat-label>{{ facade.mode() === 'artist' ? 'Nome do artista' : 'Nome do álbum' }}</mat-label>
+          <input #query matInput [value]="facade.query()" (input)="onType($event)" autocomplete="off" />
+          <mat-icon matIconPrefix aria-hidden="true">search</mat-icon>
+        </mat-form-field>
+      </form>
+
+      @if (facade.searchError(); as message) {
+        <p class="error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ message }}</p>
+      }
+
+      @if (facade.mode() === 'artist') {
+        @if (facade.discography(); as d) {
+          <div class="discography-head">
+            <button mat-icon-button type="button" (click)="facade.closeDiscography()" aria-label="Voltar aos artistas"><mat-icon>arrow_back</mat-icon></button>
+            @if (d.artist.imageUrl) {
+              <img class="artist-avatar" [src]="d.artist.imageUrl" alt="" width="48" height="48" />
+            }
+            <div>
+              <h2>{{ d.artist.name }}</h2>
+              @if (d.total) {
+                <p class="muted">{{ d.total | number }} lançamento(s)</p>
+              }
+            </div>
+          </div>
+          @if (facade.discographyError(); as message) {
+            <p class="error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ message }}</p>
+          }
+          <vs-album-grid
+            [albums]="d.items"
+            [loading]="facade.discographyLoading()"
+            [showArtist]="false"
+            [activeId]="facade.album()?.id ?? null"
+            [total]="d.total"
+            [pageSize]="facade.discographyPageSize"
+            [pageIndex]="d.pageIndex"
+            (open)="openAlbum($event)"
+            (page)="facade.goToDiscographyPage($event)"
+          />
+        } @else {
+          <vs-artist-grid [artists]="facade.artists()" [loading]="facade.searching()" (select)="facade.selectArtist($event)" />
+          @if (facade.searched() && !facade.searching() && facade.artists().length === 0) {
+            <p class="empty">Nenhum artista encontrado.</p>
+          }
+        }
+      } @else {
+        <vs-album-grid [albums]="facade.albumResults()" [loading]="facade.searching()" [activeId]="facade.album()?.id ?? null" (open)="openAlbum($event)" />
+        @if (facade.searched() && !facade.searching() && facade.albumResults().length === 0) {
+          <p class="empty">Nenhum álbum encontrado.</p>
+        }
+      }
+    </mat-step>
+
+    <mat-step [completed]="facade.selectionCount() > 0 && !!facade.album()" [editable]="!facade.isSubmitting()" label="Músicas">
+      @if (facade.albumLoading()) {
+        <div class="album-head" aria-busy="true" aria-label="Carregando álbum">
+          <vs-skeleton width="120px" height="120px" />
+          <div class="info"><vs-skeleton width="60%" height="22px" /><vs-skeleton width="40%" height="14px" /></div>
+        </div>
+      } @else if (facade.albumError(); as message) {
+        <p class="error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ message }}</p>
+        <div class="actions"><button mat-button type="button" (click)="step.set(Step.Search)">Voltar à busca</button></div>
+      } @else if (facade.album(); as a) {
+        <div class="album-head">
+          @if (a.imageUrl) {
+            <img [src]="a.imageUrl" alt="" width="120" height="120" />
+          } @else {
+            <span class="cover" aria-hidden="true"><mat-icon>album</mat-icon></span>
+          }
+          <div class="info">
+            <span class="type">{{ typeLabel(a.recordType) }}</span>
+            <h2>{{ a.title }}</h2>
+            <p class="muted">
+              {{ a.artist }}
+              @if (year(a.releaseDate); as y) {
+                · {{ y }}
+              }
+              · {{ a.tracks.length | number }} música(s)
+              @if (a.durationSeconds) {
+                · {{ a.durationSeconds | duration }}
+              }
+            </p>
+          </div>
+        </div>
+        <vs-track-picker
+          [tracks]="facade.tracks()"
+          [selected]="facade.selectedPositions()"
+          [pageSize]="facade.trackPageSize"
+          (toggle)="facade.toggleTrack($event)"
+          (selectAll)="facade.selectAll()"
+          (clearSelection)="facade.clearSelection()"
+        />
+        <div class="actions">
+          <button mat-button type="button" (click)="step.set(Step.Search)">Voltar</button>
+          <button mat-flat-button type="button" (click)="step.set(Step.Options)" [disabled]="facade.selectionCount() === 0">Continuar</button>
+        </div>
+      }
+    </mat-step>
+
+    <mat-step [completed]="facade.estimate().valid" [editable]="!facade.isSubmitting()" label="Repetições">
+      @if (step() === Step.Options) {
+        <vs-repeat-options
+          [options]="facade.options()"
+          [estimate]="facade.estimate()"
+          [maxRepetitions]="facade.maxRepetitions"
+          [disabled]="facade.isSubmitting()"
+          (changed)="onOptionsChanged($event)"
+          (preview)="generatePreview()"
+        />
+      }
+    </mat-step>
+
+    <mat-step [completed]="facade.hasPreview()" [editable]="!facade.isSubmitting()" label="Prévia">
+      <vs-run-preview
+        [stats]="facade.stats()"
+        [items]="facade.items()"
+        [locked]="facade.isSubmitting()"
+        (remove)="facade.removeItem($event)"
+        (back)="step.set(Step.Options)"
+        (next)="step.set(Step.Send)"
+      />
+    </mat-step>
+
+    <mat-step label="Enviar">
+      <vs-run-send
+        [issues]="facade.issues()"
+        [phase]="facade.phase()"
+        [progress]="facade.progress()"
+        [haltReason]="facade.haltReason()"
+        [counts]="facade.counts()"
+        [canSubmit]="facade.canSubmit()"
+        (submit)="submit()"
+        (cancel)="facade.cancel()"
+        (newRun)="newRun()"
+      />
+    </mat-step>
+  </mat-stepper>
+</section>

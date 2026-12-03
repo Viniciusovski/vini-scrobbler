@@ -91,19 +91,4 @@ export function isSpotifyCallbackError(value: string | undefined | null): value 
   return !!value && value in SPOTIFY_CALLBACK_MESSAGES;
 }
 
-/** How the scrobble timeline is anchored. */
-export type PlaylistTimingMode = 'end-now' | 'end-at' | 'start-at';
-
-export interface PlaylistScrobbleOptions {
-  readonly repetitions: number;
-  readonly mode: PlaylistTimingMode;
-  /** Used by `end-at` / `start-at`. */
-  readonly anchor: Date | null;
-  /** Silence between consecutive plays, in seconds. */
-  readonly gapSeconds: number;
-}
-
-/** Shows the main artist only: Last.fm matches "Artist" exactly, "A, B" would be a new artist. */
-export function primaryArtist(track: Pick<PlaylistTrack, 'artists'>): string {
-  return track.artists[0] ?? '';
-}
+export { primaryArtist, type TimingMode, type TrackListOptions } from '@features/scrobbler/domain/track-list.models';

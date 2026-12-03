@@ -1,5 +1,4 @@
-import { ClipboardModule } from '@angular/cdk/clipboard';
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -10,7 +9,7 @@ import type { SpotifyProfile } from '../../domain/spotify.models';
 /** Step 1: shows the Spotify connection and offers connect / disconnect. Presentational only. */
 @Component({
   selector: 'vs-spotify-connect-card',
-  imports: [ClipboardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, SkeletonComponent],
+  imports: [MatButtonModule, MatIconModule, MatProgressSpinnerModule, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @switch (status()) {
@@ -34,11 +33,8 @@ import type { SpotifyProfile } from '../../domain/spotify.models';
         <div class="notice" role="note">
           <mat-icon aria-hidden="true">settings</mat-icon>
           <div>
-            <strong>Integração com o Spotify desativada no servidor</strong>
-            <p>
-              Defina as variáveis de ambiente <code>SPOTIFY_CLIENT_ID</code> e <code>SPOTIFY_CLIENT_SECRET</code>, reinicie o servidor e acesse o app por
-              <code>http://127.0.0.1:4200</code>. O passo a passo está no README.
-            </p>
+            <strong>Spotify não configurado no servidor</strong>
+            <p>Defina <code>SPOTIFY_CLIENT_ID</code> e <code>SPOTIFY_CLIENT_SECRET</code> e reinicie o servidor.</p>
           </div>
         </div>
       }
@@ -54,28 +50,8 @@ import type { SpotifyProfile } from '../../domain/spotify.models';
       }
       @case ('disconnected') {
         <div class="connect">
-          <p>
-            Conecte sua conta do Spotify para escolher uma playlist. O acesso é somente leitura (<em>playlist-read-private</em>,
-            <em>playlist-read-collaborative</em>) e pode ser revogado a qualquer momento no Spotify.
-          </p>
           @if (error(); as message) {
             <p class="inline-error" role="alert"><mat-icon aria-hidden="true">error</mat-icon>{{ message }}</p>
-          }
-          @if (redirectUri(); as uri) {
-            <div class="redirect" role="note">
-              <span>
-                No <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a>, a
-                <strong>Redirect URI</strong> do app precisa ser exatamente:
-              </span>
-              <code>{{ uri }}</code>
-              <button mat-stroked-button type="button" [cdkCopyToClipboard]="uri" (cdkCopyToClipboardCopied)="copied.set($event)">
-                <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-                {{ copied() ? 'Copiada' : 'Copiar' }}
-              </button>
-              <small
-                >Se o Spotify mostrar "redirect_uri: Not matching configuration", cadastre este endereço em Settings → Redirect URIs e clique em Save.</small
-              >
-            </div>
           }
           <button mat-flat-button type="button" class="spotify" (click)="connect.emit()" [disabled]="busy()">
             @if (busy()) {
@@ -169,25 +145,6 @@ import type { SpotifyProfile } from '../../domain/spotify.models';
       align-items: center;
       color: var(--mat-sys-error) !important;
     }
-    .redirect {
-      display: grid;
-      gap: 8px;
-      justify-items: start;
-      margin: 0 0 16px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--mat-sys-surface-container-high);
-      font: var(--mat-sys-body-medium);
-    }
-    .redirect code {
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: var(--mat-sys-surface-container-highest);
-      word-break: break-all;
-    }
-    .redirect small {
-      color: var(--mat-sys-on-surface-variant);
-    }
     code {
       font-size: 0.9em;
     }
@@ -199,10 +156,6 @@ export class SpotifyConnectCardComponent {
   readonly error = input<string | null>(null);
   /** True while a redirect or disconnect is in progress. */
   readonly busy = input(false);
-  /** Redirect URI the server sends to Spotify (must match the Dashboard). */
-  readonly redirectUri = input<string | null>(null);
-
-  protected readonly copied = signal(false);
 
   readonly connect = output<void>();
   readonly disconnect = output<void>();

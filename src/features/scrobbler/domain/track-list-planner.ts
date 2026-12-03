@@ -1,16 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { ID_GENERATOR } from '@core/browser/browser.tokens';
 import { APP_CONFIG } from '@core/config/app-config';
-import { MIN_TRACK_SECONDS } from '@features/scrobbler/domain/scrobble-planner';
-import type { PlanIssue, ScrobbleItem, ScrobblePlan } from '@features/scrobbler/domain/scrobble.models';
+import { MIN_TRACK_SECONDS } from './scrobble-planner';
+import type { PlanIssue, ScrobbleItem, ScrobblePlan } from './scrobble.models';
 import { fromUnixSeconds, toUnixSeconds } from '@shared/utils/time.utils';
-import { primaryArtist, type PlaylistScrobbleOptions, type PlaylistTrack } from './spotify.models';
+import { primaryArtist, type PlannableTrack, type TrackListOptions } from './track-list.models';
 
 const DAY_SECONDS = 86_400;
 const formatter = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const fmt = (unix: number): string => formatter.format(fromUnixSeconds(unix));
 
-export interface PlaylistPlanStats {
+export interface TrackListPlanStats {
   readonly tracks: number;
   readonly repetitions: number;
   readonly scrobbles: number;
@@ -22,12 +22,12 @@ export interface PlaylistPlanStats {
   readonly skippedShort: number;
 }
 
-export interface PlaylistScrobblePlan extends ScrobblePlan {
-  readonly stats: PlaylistPlanStats | null;
+export interface TrackListPlan extends ScrobblePlan {
+  readonly stats: TrackListPlanStats | null;
 }
 
 /**
- * Pure domain service: turns "these N playlist tracks, repeated R times" into a continuous,
+ * Pure domain service: turns "these N tracks (playlist, album...), repeated R times" into a continuous,
  * non-overlapping listening timeline (each play lasts the track's real duration), and checks
  * every Last.fm timestamp rule before anything can be sent:
  *  - nothing in the future (ignoredMessage 4);
@@ -35,14 +35,14 @@ export interface PlaylistScrobblePlan extends ScrobblePlan {
  *  - at most the daily scrobble cap in one run (code 5).
  */
 @Injectable({ providedIn: 'root' })
-export class PlaylistScrobblePlanner {
+export class TrackListPlanner {
   private readonly scrobbleRules = inject(APP_CONFIG).scrobble;
-  private readonly rules = inject(APP_CONFIG).spotify;
+  private readonly rules = inject(APP_CONFIG).scrobble;
   private readonly newId = inject(ID_GENERATOR);
 
-  plan(tracks: readonly PlaylistTrack[], options: PlaylistScrobbleOptions, now: Date): PlaylistScrobblePlan {
+  plan(tracks: readonly PlannableTrack[], options: TrackListOptions, now: Date): TrackListPlan {
     const issues: PlanIssue[] = [];
-    const invalid = (issue: PlanIssue): PlaylistScrobblePlan => ({ items: [], issues: [...issues, issue], valid: false, stats: null });
+    const invalid = (issue: PlanIssue): TrackListPlan => ({ items: [], issues: [...issues, issue], valid: false, stats: null });
 
     if (tracks.length === 0) return invalid({ severity: 'error', code: 'empty-selection', message: 'Selecione ao menos uma música.' });
     const repetitions = Math.trunc(options.repetitions);

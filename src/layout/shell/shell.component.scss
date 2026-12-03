@@ -98,7 +98,7 @@
 }
 
 .sidenav {
-  width: 280px;
+  width: 304px;
   padding: 12px 8px;
   border-right: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low);
@@ -110,12 +110,6 @@
   a.active .hint {
     color: inherit;
   }
-}
-
-.sidenav-footer {
-  margin: 16px 12px 0;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
 }
 
 .main {
@@ -132,13 +126,6 @@
   padding: clamp(16px, 4vw, 40px) clamp(12px, 3vw, 32px);
   box-sizing: border-box;
   outline: none;
-}
-
-.footer {
-  padding: 16px;
-  text-align: center;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
 }
 
 @media (max-width: 599px) {

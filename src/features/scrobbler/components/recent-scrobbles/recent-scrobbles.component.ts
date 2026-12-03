@@ -21,8 +21,8 @@ export class RecentScrobblesComponent {
   readonly total = input(0);
   readonly loading = input(false);
   readonly error = input<string | null>(null);
-  /** Explains why the list is not the Last.fm account history (Pro required). */
-  readonly notice = input<string | null>(null);
+  /** `lastfm`: the account history; `local`: the plays sent by this app. */
+  readonly source = input<'lastfm' | 'local'>('lastfm');
   readonly pageIndex = input(0);
   readonly pageSize = input(50);
   /** Shows the "Limpar" button (only the app's own records can be cleared). */

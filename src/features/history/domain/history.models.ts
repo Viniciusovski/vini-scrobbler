@@ -11,7 +11,7 @@ export interface HistoryItem {
 }
 
 /** Which feature produced the run. */
-export type HistorySource = 'manual' | 'spotify-playlist';
+export type HistorySource = 'manual' | 'spotify-playlist' | 'album';
 
 /** One submission run ("Enviar") as recorded locally. */
 export interface HistoryEntry {

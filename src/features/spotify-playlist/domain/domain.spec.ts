@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { makeTrack } from '@testing/spotify-api.mock';
 import { TEST_NOW, provideTestDefaults } from '@testing/test-providers';
 import { parsePlaylistReference } from './playlist-reference';
-import { PlaylistScrobblePlanner } from './playlist-scrobble-planner';
-import { SPOTIFY_CALLBACK_MESSAGES, isSpotifyCallbackError, primaryArtist, type PlaylistScrobbleOptions } from './spotify.models';
+import { TrackListPlanner } from '@features/scrobbler/domain/track-list-planner';
+import { SPOTIFY_CALLBACK_MESSAGES, isSpotifyCallbackError, primaryArtist, type TrackListOptions } from './spotify.models';
 
 const ID = '37i9dQZF1DXcBWIGoYBM5M';
 const nowUnix = Math.floor(TEST_NOW.getTime() / 1000);
@@ -44,9 +44,9 @@ describe('spotify models', () => {
   });
 });
 
-describe('PlaylistScrobblePlanner', () => {
-  let planner: PlaylistScrobblePlanner;
-  const options = (overrides: Partial<PlaylistScrobbleOptions> = {}): PlaylistScrobbleOptions => ({
+describe('TrackListPlanner', () => {
+  let planner: TrackListPlanner;
+  const options = (overrides: Partial<TrackListOptions> = {}): TrackListOptions => ({
     repetitions: 1,
     mode: 'end-now',
     anchor: null,
@@ -57,7 +57,7 @@ describe('PlaylistScrobblePlanner', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: provideTestDefaults() });
-    planner = TestBed.inject(PlaylistScrobblePlanner);
+    planner = TestBed.inject(TrackListPlanner);
   });
 
   it('repeats the selection: 10 tracks × 5 = 50 scrobbles in playlist order', () => {

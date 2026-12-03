@@ -4,7 +4,6 @@
       <mat-label>Repetições da seleção</mat-label>
       <input matInput type="number" inputmode="numeric" formControlName="repetitions" min="1" [max]="maxRepetitions()" required />
       <mat-icon matIconPrefix aria-hidden="true">repeat</mat-icon>
-      <mat-hint>De 1 a {{ maxRepetitions() }}</mat-hint>
       @if (errorFor('repetitions'); as e) {
         <mat-error>{{ e }}</mat-error>
       }

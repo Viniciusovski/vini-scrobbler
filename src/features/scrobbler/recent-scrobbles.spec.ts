@@ -13,7 +13,7 @@ import { createLastFmMock, makeRecentScrobble, proRequiredError, type LastFmMock
 import { provideTestDefaults } from '@testing/test-providers';
 import { AppError } from '@core/errors/app-error';
 import { firstValueFrom, of } from 'rxjs';
-import { PRO_REQUIRED_NOTICE, RecentScrobblesFacade } from './application/recent-scrobbles.facade';
+import { RecentScrobblesFacade } from './application/recent-scrobbles.facade';
 import { RecentScrobblesComponent } from './components/recent-scrobbles/recent-scrobbles.component';
 import { HttpRecentScrobblesRepository } from './data/http-scrobble.repository';
 import { ScrobblerPage } from './pages/scrobbler.page';
@@ -42,7 +42,6 @@ describe('RecentScrobblesFacade', () => {
     expect(facade.total()).toBe(120);
     expect(facade.pageCount()).toBe(3);
     expect(facade.source()).toBe('lastfm');
-    expect(facade.notice()).toBeNull();
     expect(facade.canClear()).toBe(false);
 
     facade.goToPage(2);
@@ -81,7 +80,6 @@ describe('RecentScrobblesFacade', () => {
     mock.recent.failWith = proRequiredError();
     facade.load();
     expect(facade.source()).toBe('local');
-    expect(facade.notice()).toBe(PRO_REQUIRED_NOTICE);
     expect(facade.error()).toBeNull();
     expect(facade.items().map((i) => i.track)).toEqual(['New', 'Old']);
     expect(facade.canClear()).toBe(true);
@@ -192,21 +190,21 @@ describe('RecentScrobblesComponent', () => {
     const clear = jest.fn();
     await render(RecentScrobblesComponent, {
       providers: provideTestDefaults(),
-      inputs: { items: [makeRecentScrobble(0)], total: 1, notice: PRO_REQUIRED_NOTICE, canClear: true },
+      inputs: { items: [makeRecentScrobble(0)], total: 1, source: 'local', canClear: true },
       on: { clear },
     });
     await userEvent.click(screen.getByRole('button', { name: /Limpar/ }));
     expect(clear).toHaveBeenCalled();
   });
 
-  it('explains the local fallback, errors, loading and empty states', async () => {
+  it('labels the local fallback without extra notices, and shows errors, loading and empty states', async () => {
     const refresh = jest.fn();
     const view = await render(RecentScrobblesComponent, {
       providers: provideTestDefaults(),
-      inputs: { items: [], notice: PRO_REQUIRED_NOTICE, loading: true },
+      inputs: { items: [], source: 'local', loading: true },
       on: { refresh },
     });
-    expect(screen.getByRole('note')).toHaveTextContent('Pro');
+    expect(screen.queryByRole('note')).toBeNull();
     expect(screen.getByText(/0 scrobble\(s\) enviados por este app/)).toBeInTheDocument();
     expect(screen.getByLabelText('Histórico de scrobbles')).toHaveAttribute('aria-busy', 'true');
 

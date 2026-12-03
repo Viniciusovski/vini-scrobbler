@@ -121,3 +121,15 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+// Steppers (Spotify / Album scrobblers): Material clips the step content (overflow: hidden) with
+// no top padding, which cut the floating labels of form fields at the top of a step.
+.vs-stepper {
+  .mat-horizontal-content-container {
+    padding-top: 12px;
+  }
+
+  .mat-vertical-content {
+    padding-top: 12px;
+  }
+}

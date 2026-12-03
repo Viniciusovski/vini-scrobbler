@@ -1,13 +1,13 @@
 import { provideNativeDateAdapter } from '@angular/material/core';
-import { render, screen, within } from '@testing-library/angular';
+import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { makePlaylist, makeSummary, makeTrack, SPOTIFY_FIXTURES } from '@testing/spotify-api.mock';
 import { TEST_NOW, provideTestDefaults } from '@testing/test-providers';
 import { SkeletonComponent } from '@shared/ui/skeleton/skeleton.component';
 import type { SpotifyConnectionStatus } from '../application/spotify-auth.service';
-import type { PlaylistScrobblePlan } from '../domain/playlist-scrobble-planner';
-import type { PlaylistScrobbleOptions, SpotifyProfile } from '../domain/spotify.models';
-import { PlaylistOptionsComponent } from './playlist-options/playlist-options.component';
+import type { TrackListPlan } from '@features/scrobbler/domain/track-list-planner';
+import type { TrackListOptions, SpotifyProfile } from '../domain/spotify.models';
+import { RepeatOptionsComponent } from '@features/scrobbler/components/repeat-options/repeat-options.component';
 import { PlaylistPickerComponent } from './playlist-picker/playlist-picker.component';
 import { SpotifyConnectCardComponent } from './spotify-connect-card/spotify-connect-card.component';
 import { TrackSelectionComponent } from './track-selection/track-selection.component';
@@ -36,14 +36,6 @@ describe('SpotifyConnectCardComponent', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Conexão negada');
     await userEvent.click(screen.getByRole('button', { name: /Conectar Spotify/ }));
     expect(outputs.connect).toHaveBeenCalled();
-  });
-
-  it('shows the exact redirect URI to register in the Spotify Dashboard', async () => {
-    await setup({ status: 'disconnected', redirectUri: 'http://127.0.0.1:4200/api/spotify/callback' });
-    const note = screen.getByRole('note');
-    expect(note).toHaveTextContent('http://127.0.0.1:4200/api/spotify/callback');
-    expect(note).toHaveTextContent('Not matching configuration');
-    expect(within(note).getByRole('button', { name: /Copiar/ })).toBeInTheDocument();
   });
 
   it('shows the linked profile with disconnect / continue', async () => {
@@ -93,7 +85,6 @@ describe('PlaylistPickerComponent', () => {
       on: { open, loadMore },
     });
     expect(screen.getByText('(70)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Pode não ser legível')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Playlist 0/ })).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.type(screen.getByLabelText('Filtrar'), 'brasil');
@@ -133,7 +124,7 @@ describe('TrackSelectionComponent', () => {
     const { outputs } = await setup({ playlist, selected: new Set([0, 1]) });
     expect(screen.getByRole('heading', { name: 'Minhas favoritas' })).toBeInTheDocument();
     expect(screen.getByText(/2 de 3 selecionadas/)).toHaveTextContent('6:40');
-    expect(screen.getByRole('note')).toHaveTextContent('1 episódio(s)');
+    expect(screen.queryByRole('note')).toBeNull();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Song 3 — Artist 3' }));
     expect(outputs.toggle).toHaveBeenCalledWith(2);
@@ -187,7 +178,7 @@ describe('TrackSelectionComponent', () => {
     view.fixture.componentRef.setInput('error', null);
     view.fixture.componentRef.setInput('playlist', makePlaylist(0, { tracks: [], imageUrl: null, description: null, externalUrl: null }));
     view.fixture.detectChanges();
-    expect(screen.getByText(/não tem músicas que possam ser scrobbladas/)).toBeInTheDocument();
+    expect(screen.getByText('Esta playlist não tem músicas.')).toBeInTheDocument();
   });
 
   it('marks explicit and local tracks', async () => {
@@ -200,10 +191,10 @@ describe('TrackSelectionComponent', () => {
   });
 });
 
-describe('PlaylistOptionsComponent', () => {
-  const options: PlaylistScrobbleOptions = { repetitions: 2, mode: 'end-now', anchor: null, gapSeconds: 0 };
+describe('RepeatOptionsComponent', () => {
+  const options: TrackListOptions = { repetitions: 2, mode: 'end-now', anchor: null, gapSeconds: 0 };
   const nowUnix = Math.floor(TEST_NOW.getTime() / 1000);
-  const validPlan: PlaylistScrobblePlan = {
+  const validPlan: TrackListPlan = {
     items: [],
     issues: [{ severity: 'warning', code: 'short-tracks', message: '1 música ignorada' }],
     valid: true,
@@ -213,7 +204,7 @@ describe('PlaylistOptionsComponent', () => {
   const setup = (inputs: Record<string, unknown> = {}) => {
     const changed = jest.fn();
     const preview = jest.fn();
-    return render(PlaylistOptionsComponent, {
+    return render(RepeatOptionsComponent, {
       providers: [...provideTestDefaults(), provideNativeDateAdapter()],
       inputs: { options, estimate: validPlan, maxRepetitions: 50, ...inputs },
       on: { changed, preview },
