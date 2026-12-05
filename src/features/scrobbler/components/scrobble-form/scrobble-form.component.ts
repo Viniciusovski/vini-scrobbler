@@ -15,7 +15,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { CLOCK } from '@core/browser/browser.tokens';
 import { APP_CONFIG } from '@core/config/app-config';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
-import { combineDateAndTime, floorToMinutes, formatDuration, parseDuration } from '@shared/utils/time.utils';
+import { combineDateAndTime, floorToMinutes, formatDuration, isValidDate, parseDuration } from '@shared/utils/time.utils';
 import { combineLatest, debounceTime, distinctUntilChanged, filter, map, of, startWith, switchMap } from 'rxjs';
 import { TrackLookupService } from '../../application/track-lookup.service';
 import { MIN_TRACK_SECONDS } from '../../domain/scrobble-planner';
@@ -112,7 +112,7 @@ export class ScrobbleFormComponent {
   protected readonly windowSummary = computed(() => {
     const { date, time, quantity, duration, gapSeconds, mode } = this.value();
     const seconds = parseDuration(duration);
-    if (!date || !time || seconds === null || !(quantity >= 1)) return null;
+    if (!isValidDate(date) || !isValidDate(time) || seconds === null || !(quantity >= 1)) return null;
     const anchor = combineDateAndTime(date, time).getTime();
     const span = quantity * (Math.max(seconds, MIN_TRACK_SECONDS) + Math.max(0, gapSeconds)) * 1000;
     const start = mode === 'forward' ? anchor : anchor - span;
@@ -161,7 +161,7 @@ export class ScrobbleFormComponent {
     }
     const value = this.form.getRawValue();
     const durationSeconds = parseDuration(value.duration);
-    if (!value.date || !value.time || durationSeconds === null) return;
+    if (!isValidDate(value.date) || !isValidDate(value.time) || durationSeconds === null) return;
 
     this.queued.emit({
       artist: value.artist.trim(),

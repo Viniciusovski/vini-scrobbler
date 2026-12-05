@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { CLOCK } from '@core/browser/browser.tokens';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
-import { combineDateAndTime, floorToMinutes } from '@shared/utils/time.utils';
+import { combineDateAndTime, floorToMinutes, isValidDate } from '@shared/utils/time.utils';
 import type { TrackListPlan } from '../../domain/track-list-planner';
 import type { TimingMode, TrackListOptions } from '../../domain/track-list.models';
 
@@ -63,10 +63,17 @@ export class RepeatOptionsComponent {
   });
 
   constructor() {
-    // Mirror external state into the form without echoing it back.
+    // Initial sync only. Afterwards the form is the source of truth: writing the emitted value back
+    // on every change would overwrite what the user is typing (and wipe the date when the time
+    // field is temporarily invalid).
+    let synced = false;
     effect(() => {
       const { repetitions, mode, gapSeconds, anchor } = this.options();
-      this.form.patchValue({ repetitions, mode, gapSeconds, ...(anchor ? { date: anchor, time: anchor } : {}) }, { emitEvent: false });
+      if (synced) return;
+      synced = true;
+      untracked(() =>
+        this.form.patchValue({ repetitions, mode, gapSeconds, ...(isValidDate(anchor) ? { date: anchor, time: anchor } : {}) }, { emitEvent: false }),
+      );
     });
     effect(() => {
       const max = this.maxRepetitions();
@@ -95,7 +102,8 @@ export class RepeatOptionsComponent {
       repetitions: Number.isFinite(repetitions) ? Math.trunc(repetitions) : 0,
       gapSeconds: Number.isFinite(gapSeconds) && gapSeconds >= 0 ? Math.trunc(gapSeconds) : 0,
       mode: value.mode,
-      anchor: value.date && value.time ? combineDateAndTime(value.date, value.time) : null,
+      // Partial or invalid input → no anchor (the plan then asks for a date and time).
+      anchor: isValidDate(value.date) && isValidDate(value.time) ? combineDateAndTime(value.date, value.time) : null,
     });
   }
 }

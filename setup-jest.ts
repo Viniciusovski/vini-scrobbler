@@ -25,3 +25,8 @@ if (!window.matchMedia) {
 if (!globalThis.structuredClone) {
   globalThis.structuredClone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 }
+
+// jsdom has no layout engine: the timepicker panel scrolls its active option into view.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => undefined;
+}

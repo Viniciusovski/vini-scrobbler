@@ -7,7 +7,7 @@ import { ConfirmDialogComponent, ConfirmService } from './ui/confirm-dialog/conf
 import { EmptyStateComponent } from './ui/empty-state/empty-state.component';
 import { StatusBadgeComponent } from './ui/status-badge/status-badge.component';
 import { chunk } from './utils/array.utils';
-import { combineDateAndTime, floorToMinutes, formatDuration, fromUnixSeconds, parseDuration, toUnixSeconds } from './utils/time.utils';
+import { combineDateAndTime, floorToMinutes, formatDuration, fromUnixSeconds, isValidDate, parseDuration, toUnixSeconds } from './utils/time.utils';
 
 describe('shared', () => {
   describe('utils', () => {
@@ -15,6 +15,13 @@ describe('shared', () => {
       expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
       expect(chunk([], 50)).toEqual([]);
       expect(() => chunk([1], 0)).toThrow(RangeError);
+    });
+
+    it('tells real dates from invalid ones', () => {
+      expect(isValidDate(new Date(2025, 0, 1))).toBe(true);
+      expect(isValidDate(new Date(Number.NaN))).toBe(false);
+      expect(isValidDate(null)).toBe(false);
+      expect(isValidDate('2025-01-01')).toBe(false);
     });
 
     it('formats and parses durations', () => {

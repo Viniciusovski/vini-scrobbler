@@ -207,9 +207,13 @@ describe('core', () => {
       expect([date.getDate(), date.getMonth(), date.getFullYear()]).toEqual([5, 0, 2025]);
     });
 
-    it('rejects impossible dates and defers other formats', () => {
+    it('rejects impossible and partial dates and defers non-string values', () => {
       expect(adapter.isValid(adapter.parse('31/02/2025', null)!)).toBe(false);
+      // Partial input must not become a made-up date (native parsing reads "1" as 01/01/2001).
+      expect(adapter.isValid(adapter.parse('1', null)!)).toBe(false);
+      expect(adapter.isValid(adapter.parse('05/12', null)!)).toBe(false);
       expect(adapter.parse('', null)).toBeNull();
+      expect(adapter.parse('   ', null)).toBeNull();
       expect(adapter.parse(1_700_000_000_000, null)).toEqual(new Date(1_700_000_000_000));
     });
   });

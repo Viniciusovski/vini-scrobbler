@@ -40,3 +40,8 @@ export function floorToMinutes(date: Date, stepMinutes: number): Date {
   result.setMinutes(Math.floor(result.getMinutes() / stepMinutes) * stepMinutes);
   return result;
 }
+
+/** A real, valid Date (date/time pickers keep invalid Dates while the user is typing). */
+export function isValidDate(value: unknown): value is Date {
+  return value instanceof Date && !Number.isNaN(value.getTime());
+}

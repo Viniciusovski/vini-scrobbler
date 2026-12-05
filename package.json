@@ -1,6 +1,6 @@
 {
   "name": "vini-scrobbler",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "scripts": {
     "ng": "ng",
     "start": "concurrently -k -n api,web -c magenta,cyan \"npm:start:api\" \"npm:start:web\"",
