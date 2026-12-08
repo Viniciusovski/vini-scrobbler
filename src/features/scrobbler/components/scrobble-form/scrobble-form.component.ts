@@ -141,6 +141,14 @@ export class ScrobbleFormComponent {
   }
 
   /**
+   * Pre-fills date and time with a suggested start (e.g. right after the last queued play).
+   * Lives only in this form instance: leaving the page brings back the default time.
+   */
+  suggestStart(start: Date): void {
+    this.form.patchValue({ date: start, time: start, mode: 'forward' });
+  }
+
+  /**
    * "Copiar para o editor": fills artist/track/album from an existing scrobble. Duration and album
    * art are then looked up again like when the user types, and the quantity field gets focus.
    */

@@ -67,6 +67,7 @@ export class SpotifyPlaylistPage implements OnInit {
   protected readonly playlistChosen = computed(() => !!this.facade.playlist() || this.facade.playlistLoading() || !!this.facade.playlistError());
 
   constructor() {
+    this.facade.resetAnchor();
     // The stepper is linear: it only accepts a new index once the previous steps are marked
     // completed. Those [completed] inputs are applied after the stepper's own inputs, so the
     // index is pushed after rendering; if the stepper still refuses, the signal follows it.

@@ -6,6 +6,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NotificationService } from '@core/notifications/notification.service';
 import { ConfirmService } from '@shared/ui/confirm-dialog/confirm-dialog.component';
+import { minuteAfter } from '@shared/utils/time.utils';
 import { RecentScrobblesFacade } from '../application/recent-scrobbles.facade';
 import { ScrobblerFacade } from '../application/scrobbler.facade';
 import { RecentScrobblesComponent } from '../components/recent-scrobbles/recent-scrobbles.component';
@@ -52,7 +53,10 @@ export class ScrobblerPage implements OnInit {
 
   protected onQueued(request: ScrobblePlanRequest): void {
     const plan = this.facade.addToQueue(request);
-    if (plan.valid) this.notifications.success(`${plan.items.length} scrobble(s) adicionados à prévia.`);
+    if (!plan.valid) return;
+    this.notifications.success(`${plan.items.length} scrobble(s) adicionados à prévia.`);
+    const last = plan.items.at(-1);
+    if (last) this.form().suggestStart(minuteAfter(last.timestamp + last.durationSeconds));
   }
 
   protected async submit(): Promise<void> {

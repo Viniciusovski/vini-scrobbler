@@ -164,6 +164,12 @@ export class TrackListSession<T extends PlannableTrack> {
     this.clearPreview();
   }
 
+  /** Back to the default start time (times are never kept between visits of a page). */
+  resetAnchor(): void {
+    if (this.isSubmitting()) return;
+    this.optionsState.update((options) => ({ ...options, anchor: this.defaultAnchor() }));
+  }
+
   /** Builds the complete list of scrobbles that would be sent. */
   generatePreview(): boolean {
     if (this.isSubmitting()) return false;
@@ -288,7 +294,12 @@ export class TrackListSession<T extends PlannableTrack> {
       mode: stored?.mode ?? 'end-now',
       gapSeconds: stored ? Math.max(0, stored.gapSeconds) : 0,
       // The anchor is deliberately not persisted (a stale date would be outside Last.fm's window).
-      anchor: floorToMinutes(new Date(this.clock().getTime() - 60 * 60 * 1000), 5),
+      anchor: this.defaultAnchor(),
     };
+  }
+
+  /** One hour ago, rounded down to 5 minutes. */
+  private defaultAnchor(): Date {
+    return floorToMinutes(new Date(this.clock().getTime() - 60 * 60 * 1000), 5);
   }
 }

@@ -72,6 +72,7 @@ export class AlbumScrobblerPage {
   private readonly typed$ = new Subject<string>();
 
   constructor() {
+    this.facade.resetAnchor();
     // Search while typing (debounced); Enter searches immediately.
     this.typed$.pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef))).subscribe((query) => this.facade.search(query));
 

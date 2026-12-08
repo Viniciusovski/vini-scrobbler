@@ -221,6 +221,11 @@ export class AlbumScrobblerFacade {
     this.session.clearSelection();
   }
 
+  /** Called when the page opens: the start time always begins at its default. */
+  resetAnchor(): void {
+    this.session.resetAnchor();
+  }
+
   setOptions(changes: Partial<TrackListOptions>): void {
     this.session.setOptions(changes);
   }

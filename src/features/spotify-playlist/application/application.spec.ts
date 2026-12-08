@@ -262,6 +262,12 @@ describe('SpotifyPlaylistFacade', () => {
     expect(facade.hasPreview()).toBe(false);
   });
 
+  it('resets the start time to its default when asked (page opened again)', () => {
+    facade.setOptions({ mode: 'start-at', anchor: new Date(2025, 0, 1, 8, 0), repetitions: 3 });
+    facade.resetAnchor();
+    expect(facade.options()).toEqual(expect.objectContaining({ mode: 'start-at', repetitions: 3, anchor: new Date(2025, 0, 10, 11, 0) }));
+  });
+
   it('remembers the options between visits (without the anchor)', async () => {
     const storage = new MemoryStore();
     TestBed.resetTestingModule();

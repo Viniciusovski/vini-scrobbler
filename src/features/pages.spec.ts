@@ -95,6 +95,37 @@ describe('pages', () => {
   describe('ScrobblerPage', () => {
     beforeEach(() => setup());
 
+    it('suggests the minute after the last queued play, only while the page is open', async () => {
+      const timeOf = (fixture: { nativeElement: HTMLElement }) =>
+        (fixture.nativeElement.querySelector('input[formcontrolname="time"]') as HTMLInputElement).value;
+      const fixture = TestBed.createComponent(ScrobblerPage);
+      await render(fixture);
+      const defaultTime = timeOf(fixture);
+
+      // 1 play starting at 01:00 lasting 33 min → ends 01:33 → next suggestion 01:34.
+      (fixture.componentInstance as unknown as { onQueued: (r: unknown) => void }).onQueued({
+        artist: 'Metallica',
+        track: 'One',
+        album: null,
+        albumArtist: null,
+        anchor: new Date(2025, 0, 10, 1, 0),
+        quantity: 1,
+        durationSeconds: 33 * 60,
+        gapSeconds: 0,
+        mode: 'forward',
+      });
+      await render(fixture);
+      expect(timeOf(fixture)).toMatch(/\b0?1:34\b/); // "01:34" in pt-BR, "1:34 AM" in the test locale
+      const date = (fixture.nativeElement.querySelector('input[formcontrolname="date"]') as HTMLInputElement).value;
+      expect(date).toContain('2025');
+
+      // Leaving and coming back: default time again (nothing is stored).
+      fixture.destroy();
+      const again = TestBed.createComponent(ScrobblerPage);
+      await render(again);
+      expect(timeOf(again)).toBe(defaultTime);
+    });
+
     it('queues scrobbles, submits them and reports success', async () => {
       const fixture = TestBed.createComponent(ScrobblerPage);
       await render(fixture);

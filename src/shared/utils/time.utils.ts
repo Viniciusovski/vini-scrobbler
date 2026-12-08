@@ -45,3 +45,11 @@ export function floorToMinutes(date: Date, stepMinutes: number): Date {
 export function isValidDate(value: unknown): value is Date {
   return value instanceof Date && !Number.isNaN(value.getTime());
 }
+
+/**
+ * Suggested start for the next manual scrobble: the minute after the previous play ended
+ * (a play ending at 01:33:20 suggests 01:34).
+ */
+export function minuteAfter(endUnixSeconds: number): Date {
+  return new Date((Math.floor(endUnixSeconds / 60) + 1) * 60 * 1000);
+}

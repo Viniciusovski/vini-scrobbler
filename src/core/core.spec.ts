@@ -202,6 +202,29 @@ describe('core', () => {
       adapter = TestBed.inject(PtBrDateAdapter);
     });
 
+    it('parses quick time typing without the colon', () => {
+      const hm = (value: string): [number, number] | null => {
+        const date = adapter.parseTime(value, null);
+        return date && adapter.isValid(date) ? [date.getHours(), date.getMinutes()] : null;
+      };
+      expect(hm('800')).toEqual([8, 0]);
+      expect(hm('1735')).toEqual([17, 35]);
+      expect(hm('0005')).toEqual([0, 5]);
+      expect(hm('8')).toEqual([8, 0]);
+      expect(hm('17')).toEqual([17, 0]);
+      expect(hm('17h35')).toEqual([17, 35]);
+      expect(hm('8h')).toEqual([8, 0]);
+      expect(hm('17.35')).toEqual([17, 35]);
+      expect(hm(' 930 ')).toEqual([9, 30]);
+      // Native formats keep working.
+      expect(hm('17:35')).toEqual([17, 35]);
+      // Out of range or incomplete: invalid until the user finishes typing.
+      expect(hm('2460')).toBeNull();
+      expect(hm('173')).toBeNull();
+      expect(hm('99')).toBeNull();
+      expect(adapter.parseTime('', null)).toBeNull();
+    });
+
     it('parses dd/MM/yyyy', () => {
       const date = adapter.parse('05/01/2025', null)!;
       expect([date.getDate(), date.getMonth(), date.getFullYear()]).toEqual([5, 0, 2025]);

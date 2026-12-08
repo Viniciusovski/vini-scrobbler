@@ -7,7 +7,16 @@ import { ConfirmDialogComponent, ConfirmService } from './ui/confirm-dialog/conf
 import { EmptyStateComponent } from './ui/empty-state/empty-state.component';
 import { StatusBadgeComponent } from './ui/status-badge/status-badge.component';
 import { chunk } from './utils/array.utils';
-import { combineDateAndTime, floorToMinutes, formatDuration, fromUnixSeconds, isValidDate, parseDuration, toUnixSeconds } from './utils/time.utils';
+import {
+  combineDateAndTime,
+  floorToMinutes,
+  formatDuration,
+  fromUnixSeconds,
+  isValidDate,
+  minuteAfter,
+  parseDuration,
+  toUnixSeconds,
+} from './utils/time.utils';
 
 describe('shared', () => {
   describe('utils', () => {
@@ -15,6 +24,13 @@ describe('shared', () => {
       expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
       expect(chunk([], 50)).toEqual([]);
       expect(() => chunk([1], 0)).toThrow(RangeError);
+    });
+
+    it('suggests the minute after a play ended', () => {
+      const end = toUnixSeconds(new Date(2025, 0, 10, 1, 33, 0));
+      expect(minuteAfter(end)).toEqual(new Date(2025, 0, 10, 1, 34, 0));
+      expect(minuteAfter(end + 20)).toEqual(new Date(2025, 0, 10, 1, 34, 0));
+      expect(minuteAfter(end + 59)).toEqual(new Date(2025, 0, 10, 1, 34, 0));
     });
 
     it('tells real dates from invalid ones', () => {
