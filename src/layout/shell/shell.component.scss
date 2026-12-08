@@ -41,11 +41,8 @@
   .logo {
     width: 36px;
     height: 36px;
-    border-radius: 11px;
-    display: grid;
-    place-items: center;
-    background: var(--mat-sys-primary);
-    color: var(--mat-sys-on-primary);
+    border-radius: 9px;
+    display: block;
   }
 
   .name {

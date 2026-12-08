@@ -20,20 +20,10 @@
 }
 
 .brand {
-  width: 72px;
-  height: 72px;
+  width: 96px;
+  height: 96px;
   border-radius: 22px;
-  display: grid;
-  place-items: center;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  box-shadow: 0 12px 40px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
-
-  mat-icon {
-    font-size: 40px;
-    width: 40px;
-    height: 40px;
-  }
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--mat-sys-primary) 35%, transparent);
 }
 
 h1 {
